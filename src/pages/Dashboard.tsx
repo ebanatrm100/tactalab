@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { MODE_META } from '../data/modes';
 import { UssdSimulator } from '../components/UssdSimulator';
+import { FullStateSnapshotPanel } from '../components/FullStateSnapshotPanel';
+import { MinEducReportPanel } from '../components/MinEducReportPanel';
 import { useApp, useT } from '../state/AppContext';
 
 export function Dashboard() {
@@ -229,6 +231,19 @@ export function Dashboard() {
         <h2 className="section-title mb-2">{t('ussdSimulator')}</h2>
         <UssdSimulator />
       </section>
+
+      {sessionUser?.role === 'sneco' ? (
+        <>
+          <section className="card space-y-3">
+            <h2 className="section-title">MINEDUC / NESA reporting</h2>
+            <MinEducReportPanel />
+          </section>
+          <section className="card space-y-3">
+            <h2 className="section-title">Cloud resilience</h2>
+            <FullStateSnapshotPanel />
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }

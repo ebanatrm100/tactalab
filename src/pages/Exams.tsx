@@ -1,14 +1,50 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Lesson, Locale } from '../types';
 import { autoQuiz } from '../lib/adapt';
 import { printTactile, tactileSvg, textToBraille } from '../lib/braille';
 import { useApp, useT } from '../state/AppContext';
 
 export function Exams() {
-  const { lessons, a11y } = useApp();
+  const { lessons, a11y, notify } = useApp();
   const t = useT();
   const [lessonId, setLessonId] = useState(lessons[0]?.id ?? '');
+  const [extraTime, setExtraTime] = useState<'1' | '1.25' | '1.5' | 'untimed'>('1');
+  const [scribeText, setScribeText] = useState('');
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
   const lesson = lessons.find((item) => item.id === lessonId);
+
+  const startScribe = () => {
+    const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!Recognition) {
+      notify('Voice recognition is not available. Type the answer manually.', 'error');
+      return;
+    }
+    const recognition = new Recognition();
+    recognition.lang = a11y.locale === 'rw' ? 'rw-RW' : 'en-US';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = (event: any) => {
+      let transcript = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        transcript += event.results[i][0].transcript;
+      }
+      setScribeText((current) => `${current} ${transcript}`.trim());
+    };
+    recognition.onerror = () => {
+      setListening(false);
+      notify('Voice scribe stopped. You can continue typing manually.', 'error');
+    };
+    recognition.onend = () => setListening(false);
+    recognitionRef.current = recognition;
+    recognition.start();
+    setListening(true);
+  };
+
+  const stopScribe = () => {
+    recognitionRef.current?.stop();
+    setListening(false);
+  };
   const locale: Locale = a11y.locale;
   const questions = useMemo(() => {
     if (!lesson) return [];
@@ -92,8 +128,6 @@ export function Exams() {
     if (!ok) notify('Allow pop-ups to print the tactile page.', 'error');
   };
 
-  const { notify } = useApp();
-
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">{t('examGenerator')}</h1>
@@ -105,6 +139,45 @@ export function Exams() {
           ))}
         </select>
         <p className="hint">{questions.length} questions will be used.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="exam-extra-time">NESA extra time</label>
+            <select id="exam-extra-time" className="select" value={extraTime} onChange={(event) => setExtraTime(event.target.value as any)}>
+              <option value="1">1.0x Standard</option>
+              <option value="1.25">1.25x +25% Time</option>
+              <option value="1.5">1.5x +50% Time</option>
+              <option value="untimed">Untimed</option>
+            </select>
+          </div>
+          <div className="surface-muted p-3 text-sm">
+            <p className="font-semibold">Time allowance: {extraTime === 'untimed' ? 'Untimed' : `${extraTime}x`}</p>
+            <p className="hint">Students with verified accommodations receive the selected multiplier.</p>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <label className="label" htmlFor="exam-open-answer">Open-ended exam answer (voice scribe)</label>
+          <textarea
+            id="exam-open-answer"
+            className="textarea !min-h-[8rem]"
+            value={scribeText}
+            onChange={(event) => setScribeText(event.target.value)}
+            placeholder="Dictate or type the open-ended answer here…"
+          />
+          <div className="flex flex-wrap gap-2">
+            {!listening ? (
+              <button type="button" className="btn btn-primary" onClick={startScribe}>
+                🎙 Start voice scribe
+              </button>
+            ) : (
+              <button type="button" className="btn btn-danger" onClick={stopScribe}>
+                ⏹ Stop scribe
+              </button>
+            )}
+            <button type="button" className="btn btn-secondary" onClick={() => setScribeText('')}>
+              Clear answer
+            </button>
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" onClick={printBraille}>⠿ Print Braille / tactile</button>
           <button type="button" className="btn btn-secondary" onClick={printLarge}>🖨 Large-print exam</button>

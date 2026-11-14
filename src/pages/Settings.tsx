@@ -3,6 +3,8 @@ import { useApp, useT } from '../state/AppContext';
 import { loadAuditLog, readKv, writeKv } from '../lib/storage';
 import { AdminDatabasePanel } from '../components/AdminDatabasePanel';
 import { ClassroomHub } from '../components/ClassroomHub';
+import { FullStateSnapshotPanel } from '../components/FullStateSnapshotPanel';
+import { MinEducReportPanel } from '../components/MinEducReportPanel';
 import { TactileBridge } from '../components/TactileBridge';
 import { DpoCompliancePanel } from '../components/DpoCompliancePanel';
 import { UssdSimulator } from '../components/UssdSimulator';
@@ -114,6 +116,14 @@ export function Settings() {
           <section className="card space-y-3">
             <h2 className="section-title">DPO compliance &amp; breach drill</h2>
             <DpoCompliancePanel />
+          </section>
+          <section className="card space-y-3">
+            <h2 className="section-title">MINEDUC / NESA reporting</h2>
+            <MinEducReportPanel />
+          </section>
+          <section className="card space-y-3">
+            <h2 className="section-title">Cloud resilience</h2>
+            <FullStateSnapshotPanel />
           </section>
         </>
       ) : null}

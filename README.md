@@ -74,5 +74,16 @@ All demo passwords are intentionally public for testing.
 ## Data
 
 Server-side data is stored in `server/data/tactalab-db.json` with an automatic
-backup at `server/data/tactalab-db.backup.json`. Client data is stored locally in
+backup at `server/data/tactalab-db.json.bak` (legacy `tactalab-db.backup.json`
+is also kept for compatibility). Client data is stored locally in
 IndexedDB (with a localStorage fallback) so the app works offline.
+
+## Phase 4 — MINEDUC, NESA and multi-school features
+
+- **Multi-school hierarchy:** lessons, users and analytics carry Province → District → Sector → School (default: Western Province → Nyabihu → Mukamira → Mukamira Secondary School).
+- **MINEDUC / NESA compliance reporting:** SNECO/Admin dashboard aggregates learners by disability category, gender, accommodation usage and mastery rate; exports SDMS-compatible CSV and printable ministry summaries.
+- **Bulk roster import:** Students page accepts CSV roster uploads for rapid school onboarding.
+- **NESA Exam Accommodation Mode:** Exams page supports 1.0x / 1.25x / 1.5x / untimed extra time, a Web Speech voice-to-text scribe with manual fallback, and printable SNECO accommodation passports.
+- **Teacher accessibility linter & guided tour:** Teacher Studio scores lessons 0–100% before publishing and offers one-click fixes; a toggleable 3-step tour (English/Kinyarwanda) guides first-time teachers.
+- **Conflict-free delta sync:** Classroom hub exports/imports signed `.tactasync` bundles that merge lessons, language packs and quiz progress without overwriting newer timestamps.
+- **Cloud resilience:** SNECO dashboard provides one-click full state snapshot export/restore for ephemeral hosts.

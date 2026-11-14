@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { Lesson, QuizQuestion } from '../types';
-import { autoQuiz, sanitizeText, splitParagraphs } from '../lib/adapt';
+import { DEFAULT_LOCATION } from '../types';
+import { autoQuiz, sanitizeText, splitParagraphs, splitSentences, toEasyRead, wordCount } from '../lib/adapt';
 import { randomId } from '../lib/crypto';
 import { extractTextFromImage, extractTextFromPdf } from '../lib/ingest';
+import { readKv, writeKv } from '../lib/storage';
 import { useApp, useT } from '../state/AppContext';
 
 async function importFileIntoDraft(
@@ -86,10 +89,70 @@ const EMPTY_LESSON: Omit<Lesson, 'id' | 'createdAt' | 'updatedAt'> = {
   educationLevel: 'olevel',
   unitNumber: '',
   learningObjective: '',
+  location: DEFAULT_LOCATION,
 };
 
+function makeSignCard(term: string): { kind: 'image'; src: string; alt: string } {
+  const label = term.slice(0, 40);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#0b3d2e"/><text x="160" y="100" font-size="28" text-anchor="middle" fill="#fff">${label}</text></svg>`;
+  return { kind: 'image', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: `${label} sign card` };
+}
+
+interface LintResult {
+  score: number;
+  issues: string[];
+}
+
+function lintLesson(draft: Lesson, mediaClips: any[]): LintResult {
+  const issues: string[] = [];
+  let score = 100;
+  const text = `${draft.content}\n${draft.contentRw}`.trim();
+  const sentences = splitSentences(text);
+  const avgWords = sentences.length
+    ? sentences.reduce((sum, sentence) => sum + wordCount(sentence), 0) / sentences.length
+    : 0;
+  if (avgWords > 20) {
+    score -= 25;
+    issues.push('Sentences are very long; simplify for Easy-Read.');
+  } else if (avgWords > 16) {
+    score -= 15;
+    issues.push('Sentence complexity is high; shorten sentences.');
+  } else if (avgWords > 12) {
+    score -= 5;
+    issues.push('A few sentences could be shorter.');
+  }
+  const longSentences = sentences.filter((sentence) => wordCount(sentence) > 24).length;
+  if (longSentences > 0) {
+    score -= Math.min(20, longSentences * 5);
+    issues.push(`${longSentences} sentence(s) exceed 24 words.`);
+  }
+  const missingSignCards = draft.glossary.filter((entry) => !entry.media).length;
+  if (draft.glossary.length === 0) {
+    score -= 15;
+    issues.push('No vocabulary sign cards attached.');
+  } else if (missingSignCards > 0) {
+    score -= Math.min(30, missingSignCards * 8);
+    issues.push(`${missingSignCards} vocabulary term(s) are missing sign cards.`);
+  }
+  const hasAudio = mediaClips.some((clip) => clip.kind === 'audio' && clip.lessonId === draft.id);
+  if (!hasAudio) {
+    score -= 20;
+    issues.push('No audio narration attached for this lesson.');
+  }
+  if (!draft.contentRw.trim()) {
+    score -= 10;
+    issues.push('Missing Kinyarwanda version of the content.');
+  }
+  if (!draft.content.trim()) {
+    score -= 20;
+    issues.push('Lesson content is empty.');
+  }
+  return { score: Math.max(0, Math.min(100, Math.round(score))), issues };
+}
+
 export function Studio() {
-  const { lessons, sessionUser, saveLesson, removeLesson, notify } = useApp();
+  const { lessons, sessionUser, saveLesson, removeLesson, notify, mediaClips, a11y } = useApp();
+  const navigate = useNavigate();
   const t = useT();
   const [editing, setEditing] = useState<Lesson | null>(null);
   const [draft, setDraft] = useState<Lesson | null>(null);
@@ -97,6 +160,14 @@ export function Studio() {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editorFileInputRef = useRef<HTMLInputElement>(null);
+  const [tourEnabled, setTourEnabled] = useState(true);
+  const [tourStep, setTourStep] = useState(0);
+
+  useEffect(() => {
+    void readKv<boolean>('teacher-tour-enabled').then((value) => {
+      if (value !== undefined) setTourEnabled(value);
+    });
+  }, []);
 
   useEffect(() => {
     if (!editing) {
@@ -316,6 +387,53 @@ export function Studio() {
               <textarea id="learning-objective" className="textarea !min-h-[5rem]" value={draft.learningObjective} onChange={(event) => update({ learningObjective: event.target.value })} />
             </div>
 
+            <div className="surface-muted p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold">Accessibility linter</p>
+                <span className="badge">{lintLesson(draft, mediaClips).score}/100</span>
+              </div>
+              <ul className="space-y-1 text-sm">
+                {lintLesson(draft, mediaClips).issues.map((issue, index) => (
+                  <li key={index}>• {issue}</li>
+                ))}
+                {lintLesson(draft, mediaClips).issues.length === 0 ? <li>Ready to publish.</li> : null}
+              </ul>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn btn-secondary !min-h-9 !px-3 text-sm"
+                  onClick={() => {
+                    const fixedGlossary = draft.glossary.map((entry) =>
+                      entry.media ? entry : { ...entry, media: makeSignCard(entry.term || entry.termRw || 'term') },
+                    );
+                    update({ glossary: fixedGlossary });
+                    notify('Sign cards added to glossary terms.', 'success');
+                  }}
+                >
+                  Auto-fix sign cards
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary !min-h-9 !px-3 text-sm"
+                  onClick={() => {
+                    const nextContent = toEasyRead(draft.content, 'en').map((chunk) => chunk.text).join('\n');
+                    const nextContentRw = toEasyRead(draft.contentRw || draft.content, 'rw').map((chunk) => chunk.text).join('\n');
+                    update({ content: nextContent || draft.content, contentRw: nextContentRw || draft.contentRw });
+                    notify('Content simplified for Easy-Read.', 'success');
+                  }}
+                >
+                  Simplify sentences
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary !min-h-9 !px-3 text-sm"
+                  onClick={() => navigate('/language-packs')}
+                >
+                  Add audio narration
+                </button>
+              </div>
+            </div>
+
             <div className="border-t pt-4" style={{ borderColor: 'var(--border)' }}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="section-title">{t('quizEditor')}</h2>
@@ -435,6 +553,46 @@ export function Studio() {
         </label>
       </div>
       <p className="hint">{t('studioIntro')}</p>
+
+      <section className="card space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="section-title">Guided teacher tour</h2>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="h-5 w-5"
+              checked={tourEnabled}
+              onChange={(event) => {
+                setTourEnabled(event.target.checked);
+                void writeKv('teacher-tour-enabled', event.target.checked);
+              }}
+            />
+            Toggle tour
+          </label>
+        </div>
+        {tourEnabled ? (
+          <div className="space-y-2 text-sm">
+            <p className="font-semibold">
+              {tourStep === 0 ? 'Step 1: Create a lesson' : tourStep === 1 ? 'Step 2: Import or paste content' : 'Step 3: Publish for students'}
+            </p>
+            <p>
+              {tourStep === 0
+                ? 'Click “New lesson”, add a title and subject.'
+                : tourStep === 1
+                  ? 'Paste textbook text or upload .txt, .md, .json, .pdf or a photo.'
+                  : 'Run the accessibility linter, then publish to students.'}
+            </p>
+            <div className="flex gap-2">
+              <button type="button" className="btn btn-secondary !min-h-9 !px-3" onClick={() => setTourStep((value) => Math.max(0, value - 1))}>
+                Back
+              </button>
+              <button type="button" className="btn btn-primary !min-h-9 !px-3" onClick={() => setTourStep((value) => Math.min(2, value + 1))}>
+                Next
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </section>
 
       {lessons.length === 0 ? (
         <div className="card text-center">

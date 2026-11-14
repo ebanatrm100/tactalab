@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { seedStudents, seedUsers } from '../data/seed';
+
+const MODES_BY_STUDENT = new Map(seedStudents.map((student) => [student.id, student.a11y.modes ?? [student.mode]]));
 import { MODE_META } from '../data/modes';
 import type { Mode } from '../types';
 import { useApp, useT } from '../state/AppContext';
@@ -9,6 +11,7 @@ const MODE_BY_STUDENT = new Map(seedStudents.map((student) => [student.id, stude
 
 const DEMO_ACCOUNTS = seedUsers.map((user) => {
   const mode: Mode | undefined = user.studentId ? MODE_BY_STUDENT.get(user.studentId) : undefined;
+  const modes = user.studentId ? MODES_BY_STUDENT.get(user.studentId) : undefined;
   return {
     id: user.id,
     name: user.name,
@@ -17,6 +20,7 @@ const DEMO_ACCOUNTS = seedUsers.map((user) => {
     role: user.role,
     avatar: user.avatar,
     mode,
+    modes,
   };
 });
 
@@ -193,7 +197,9 @@ export function Login() {
                           : account.role === 'sneco'
                             ? t('roleSNECO')
                             : t('roleStudent')}
-                      {account.mode ? (
+                      {account.modes && account.modes.length > 1 ? (
+                        <span className="badge">🦯🦾 Multiple Disabilities: Low Vision + Motor</span>
+                      ) : account.mode ? (
                         <span className="badge">
                           {MODE_META[account.mode].icon} {t(MODE_META[account.mode].shortKey)}
                         </span>

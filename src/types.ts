@@ -26,6 +26,13 @@ export interface A11yProfile {
   largeTargets: boolean;
 }
 
+export interface LocationHierarchy {
+  province: string;
+  district: string;
+  sector: string;
+  school: string;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -36,6 +43,8 @@ export interface User {
   studentId?: string;
   childIds?: string[];
   avatar: string;
+  location?: LocationHierarchy;
+  gender?: 'male' | 'female' | 'other';
 }
 
 /** Sensitive data — always stored AES-GCM encrypted at rest. */
@@ -60,6 +69,8 @@ export interface Student {
   classLevel: string;
   mode: Mode;
   avatar: string;
+  gender?: 'male' | 'female' | 'other';
+  location?: LocationHierarchy;
   teacherId: string;
   guardianId?: string;
   a11y: A11yProfile;
@@ -127,6 +138,7 @@ export interface Lesson {
   educationLevel?: 'primary' | 'olevel' | 'alevel' | 'tvet';
   unitNumber?: string;
   learningObjective?: string;
+  location?: LocationHierarchy;
 }
 
 export interface ProgressRecord {
@@ -187,6 +199,13 @@ export interface AuditEntry {
   detail?: string;
   at: number;
 }
+
+export const DEFAULT_LOCATION: LocationHierarchy = {
+  province: 'Western Province',
+  district: 'Nyabihu',
+  sector: 'Mukamira',
+  school: 'Mukamira Secondary School',
+};
 
 export const MODES: Mode[] = ['standard', 'visual', 'hearing', 'motor', 'cognitive'];
 

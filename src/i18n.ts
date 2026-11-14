@@ -210,7 +210,7 @@ const dict: Dict = {
   roleTeacher: { en: 'Teacher', rw: 'Umwarimu' },
   roleStudent: { en: 'Student', rw: 'Umunyeshuri' },
   roleParent: { en: 'Parent / Guardian', rw: 'Umubyeyi' },
-  roleSNECO: { en: 'SNECO / School Admin', rw: 'Umuyobozi w\'ishuri' },
+  roleSNECO: { en: 'SNECO / Admin', rw: 'Umuyobozi w\'ishuri (SNECO)' },
   welcomeTeacher: { en: 'Welcome back', rw: 'Murakaza neza' },
   teacherIntro: {
     en: 'One lesson, four accessible views. Everything is saved on this device and syncs when the internet returns.',

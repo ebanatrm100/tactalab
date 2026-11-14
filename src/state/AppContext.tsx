@@ -65,6 +65,8 @@ export interface Toast {
 export interface StudentInput {
   id?: string;
   birthDate?: string;
+  gender?: 'male' | 'female' | 'other';
+  location?: import('../types').LocationHierarchy;
   a11y?: A11yProfile;
   name: string;
   classLevel: string;
@@ -538,6 +540,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const student: Student = {
         id: existing?.id ?? randomId('s'),
         name: input.name.trim().slice(0, 80),
+        gender: input.gender ?? existing?.gender,
+        location: input.location ?? existing?.location,
         birthDate: input.birthDate || existing?.birthDate,
         consentStatus: (() => {
           const birthDate = input.birthDate || existing?.birthDate;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { A11yProfile, Mode } from '../types';
-import { composeProfile, defaultProfile } from '../types';
+import type { A11yProfile, LocationHierarchy, Mode } from '../types';
+import { composeProfile, defaultProfile, DEFAULT_LOCATION } from '../types';
 import type { StudentInput } from '../state/AppContext';
 import { MODE_META } from '../data/modes';
 import { useApp, useT } from '../state/AppContext';
@@ -12,6 +12,70 @@ export function Students() {
   const { accessibleStudents, saveStudent, removeStudent, notify, decryptSensitive } = useApp();
   const t = useT();
   const [editing, setEditing] = useState<StudentInput | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  const importRosterCsv = async (file: File) => {
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      if (lines.length === 0) return;
+      const header = lines[0].toLowerCase().split(',').map((item) => item.trim());
+      const hasHeader = header.includes('name');
+      const dataLines = hasHeader ? lines.slice(1) : lines;
+      let count = 0;
+      for (const line of dataLines) {
+        const cols = line.split(',').map((item) => item.trim());
+        const get = (name: string) => {
+          const index = header.indexOf(name);
+          return index >= 0 ? cols[index] ?? '' : '';
+        };
+        const name = hasHeader ? get('name') : cols[0] ?? '';
+        if (!name) continue;
+        const classLevel = hasHeader ? get('classlevel') || get('class') : cols[1] ?? '';
+        const mode = (hasHeader ? get('mode') : cols[2] ?? 'standard') as Mode;
+        const gender = (hasHeader ? get('gender') : cols[3] ?? '') as 'male' | 'female' | 'other' | '';
+        const birthDate = hasHeader ? get('birthdate') || get('birth_date') : cols[4] ?? '';
+        const guardianName = hasHeader ? get('guardianname') || get('guardian') : cols[5] ?? '';
+        const guardianPhone = hasHeader ? get('guardianphone') || get('phone') : cols[6] ?? '';
+        const accommodations = hasHeader ? (get('accommodations') || '').split(';').filter(Boolean) : (cols[7] || '').split(';').filter(Boolean);
+        const province = hasHeader ? get('province') : cols[8] ?? '';
+        const district = hasHeader ? get('district') : cols[9] ?? '';
+        const sector = hasHeader ? get('sector') : cols[10] ?? '';
+        const school = hasHeader ? get('school') : cols[11] ?? '';
+        const location: LocationHierarchy = {
+          province: province || DEFAULT_LOCATION.province,
+          district: district || DEFAULT_LOCATION.district,
+          sector: sector || DEFAULT_LOCATION.sector,
+          school: school || DEFAULT_LOCATION.school,
+        };
+        await saveStudent({
+          name,
+          classLevel: classLevel || 'S1',
+          mode: (['standard', 'visual', 'hearing', 'motor', 'cognitive'].includes(mode) ? mode : 'standard'),
+          avatar: '👧🏾',
+          iep: { goal: '', goalRw: '', targetLessons: 3, reviewDate: '' },
+          sensitive: {
+            diagnosis: '',
+            notes: '',
+            accommodations,
+            guardianName,
+            guardianPhone,
+          },
+          birthDate: birthDate || undefined,
+          gender: gender || undefined,
+          location,
+          a11y: defaultProfile(mode === 'visual' ? 'visual' : mode === 'hearing' ? 'hearing' : mode === 'motor' ? 'motor' : mode === 'cognitive' ? 'cognitive' : 'standard'),
+        });
+        count += 1;
+      }
+      notify(`Imported ${count} learners from CSV roster.`, 'success');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'CSV import failed.', 'error');
+    } finally {
+      setImporting(false);
+    }
+  };
   const [modalOpen, setModalOpen] = useState(false);
   const [privateId, setPrivateId] = useState<string | null>(null);
   const [privateOpen, setPrivateOpen] = useState(false);
@@ -19,6 +83,8 @@ export function Students() {
   const openNew = () => {
     setEditing({
       birthDate: '',
+      gender: undefined,
+      location: DEFAULT_LOCATION,
       a11y: defaultProfile('standard'),
       name: '',
       classLevel: '',
@@ -49,6 +115,8 @@ export function Students() {
     setEditing({
       id: student.id,
       birthDate: student.birthDate ?? '',
+      gender: student.gender,
+      location: student.location ?? DEFAULT_LOCATION,
       a11y: student.a11y,
       name: student.name,
       classLevel: student.classLevel,
@@ -75,13 +143,51 @@ export function Students() {
     }
   };
 
+  const printPassport = (student: any) => {
+    const win = window.open('', '_blank');
+    if (!win) return;
+    const modes = student.a11y?.modes?.length ? student.a11y.modes : [student.mode];
+    win.document.write(`<!doctype html><html><head><title>NESA Accommodation Passport</title>
+      <style>body{font-family:Arial,sans-serif;margin:2cm;color:#000}h1{font-size:22pt}.badge{display:inline-block;border:1px solid #000;padding:4px 8px;margin:2px;border-radius:6px}</style></head><body>
+      <h1>Official SNECO Accommodation Passport</h1>
+      <p><strong>Student:</strong> ${student.name}</p>
+      <p><strong>Class:</strong> ${student.classLevel}</p>
+      <p><strong>Verified accessibility profile:</strong></p>
+      <div>${modes.map((mode: string) => `<span class="badge">${mode}</span>`).join(' ')}</div>
+      <p><strong>Font scale:</strong> ${student.a11y?.fontScale ?? 1} · <strong>Contrast:</strong> ${student.a11y?.contrast ?? 'default'}</p>
+      <p><strong>High contrast:</strong> ${student.a11y?.contrast !== 'default' ? 'Yes' : 'No'} · <strong>Large targets:</strong> ${student.a11y?.largeTargets ? 'Yes' : 'No'}</p>
+      <p><strong>Dwell click:</strong> ${student.a11y?.dwell ? 'Yes' : 'No'} · <strong>Voice control:</strong> ${student.a11y?.voice ? 'Yes' : 'No'} · <strong>Easy-read:</strong> ${student.a11y?.easyRead ? 'Yes' : 'No'}</p>
+      <p><strong>Captions:</strong> ${student.a11y?.captions ? 'Yes' : 'No'} · <strong>Reading ruler:</strong> ${student.a11y?.readingRuler ? 'Yes' : 'No'}</p>
+      <p><strong>Exam extra time:</strong> 1.5x (configurable by SNECO)</p>
+      <p><em>Verified by TACTALAB SNECO/Admin. Present this passport for national exam accommodations.</em></p>
+      </body></html>`);
+    win.document.close();
+    win.focus();
+    win.print();
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-black">{t('studentsTitle')}</h1>
-        <button type="button" className="btn btn-primary" onClick={openNew}>
-          + {t('addStudent')}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <label className="btn btn-secondary cursor-pointer">
+            {importing ? 'Importing…' : 'Import roster CSV'}
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void importRosterCsv(file);
+                event.target.value = '';
+              }}
+            />
+          </label>
+          <button type="button" className="btn btn-primary" onClick={openNew}>
+            + {t('addStudent')}
+          </button>
+        </div>
       </div>
 
       {accessibleStudents.length === 0 ? (
@@ -124,6 +230,9 @@ export function Students() {
                   >
                     🔒 {t('unlockProfile')}
                   </button>
+                  <button type="button" className="btn btn-secondary" onClick={() => printPassport(student)}>
+                    📄 Accommodation passport
+                  </button>
                   <button type="button" className="btn btn-secondary" onClick={() => void openEdit(student.id)}>
                     {t('edit')}
                   </button>
@@ -155,6 +264,15 @@ export function Students() {
               <div>
                 <label className="label" htmlFor="student-class">{t('classLevel')}</label>
                 <input id="student-class" className="input" value={editing.classLevel} onChange={(event) => setEditing({ ...editing, classLevel: event.target.value })} />
+              </div>
+              <div>
+                <label className="label" htmlFor="student-gender">Gender</label>
+                <select id="student-gender" className="select" value={editing.gender ?? ''} onChange={(event) => setEditing({ ...editing, gender: event.target.value as any })}>
+                  <option value="">Not recorded</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Other</option>
+                </select>
               </div>
               <div>
                 <label className="label" htmlFor="student-birthdate">Birth date (for Art. 9 consent)</label>

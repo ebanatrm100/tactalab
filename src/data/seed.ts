@@ -2,11 +2,12 @@ import type {
   A11yProfile,
   GlossaryEntry,
   Lesson,
+  LocationHierarchy,
   Mode,
   ProgressRecord,
   StudentSensitive,
 } from '../types';
-import { composeProfile, defaultProfile } from '../types';
+import { composeProfile, defaultProfile, DEFAULT_LOCATION } from '../types';
 
 /** Demo credentials are intentionally public — they exist to let judges test. */
 export interface SeedUser {
@@ -22,6 +23,8 @@ export interface SeedUser {
 
 export interface SeedStudent {
   birthDate?: string;
+  gender?: 'male' | 'female' | 'other';
+  location?: any;
   id: string;
   name: string;
   classLevel: string;
@@ -118,10 +121,12 @@ export const seedStudents: SeedStudent[] = [
   {
     id: 's-aline',
     name: 'Aline Uwase',
+    gender: 'female',
     classLevel: 'S2',
     mode: 'visual',
     avatar: '👧🏾',
     teacherId: TEACHER_ID,
+    location: DEFAULT_LOCATION,
     guardianId: PARENT_ID,
     a11y: profile('visual', { locale: 'en', ttsRate: 1, ttsPitch: 1, fontScale: 1.75 }),
     sensitive: {
@@ -141,10 +146,12 @@ export const seedStudents: SeedStudent[] = [
   {
     id: 's-eric',
     name: 'Eric Niyonzima',
+    gender: 'male',
     classLevel: 'S2',
     mode: 'hearing',
     avatar: '👦🏾',
     teacherId: TEACHER_ID,
+    location: DEFAULT_LOCATION,
     a11y: profile('hearing', { locale: 'en', captions: true, visualAlerts: true }),
     sensitive: {
       diagnosis: 'Profound bilateral hearing loss',
@@ -163,10 +170,12 @@ export const seedStudents: SeedStudent[] = [
   {
     id: 's-claudine',
     name: 'Claudine Mukamana',
+    gender: 'female',
     classLevel: 'S2',
     mode: 'motor',
     avatar: '👩🏾',
     teacherId: TEACHER_ID,
+    location: DEFAULT_LOCATION,
     a11y: profile('motor', { locale: 'en', dwell: true, scan: false, voice: true }),
     sensitive: {
       diagnosis: 'Cerebral palsy — limited fine motor control in both hands',
@@ -185,10 +194,12 @@ export const seedStudents: SeedStudent[] = [
   {
     id: 's-jb',
     name: 'Jean Bosco Habimana',
+    gender: 'male',
     classLevel: 'S1',
     mode: 'cognitive',
     avatar: '🧑🏾',
     teacherId: TEACHER_ID,
+    location: DEFAULT_LOCATION,
     guardianId: PARENT_ID,
     a11y: profile('cognitive', { locale: 'rw', easyRead: true, dyslexiaFont: true, readingRuler: true }),
     sensitive: {
@@ -208,10 +219,12 @@ export const seedStudents: SeedStudent[] = [
   {
     id: 's-keza',
     name: 'Keza Uwera',
+    gender: 'female',
     classLevel: 'S1',
     mode: 'visual',
     avatar: '👧🏾',
     teacherId: TEACHER_ID,
+    location: DEFAULT_LOCATION,
     guardianId: PARENT_ID,
     birthDate: '2015-06-10',
     a11y: composeProfile(profile('visual', { locale: 'en', ttsRate: 1, fontScale: 1.6 }), ['visual', 'motor']),
@@ -232,10 +245,12 @@ export const seedStudents: SeedStudent[] = [
   {
     id: 's-diane',
     name: 'Diane Ingabire',
+    gender: 'female',
     classLevel: 'S1',
     mode: 'standard',
     avatar: '👩🏾‍🎓',
     teacherId: TEACHER_ID,
+    location: DEFAULT_LOCATION,
     a11y: profile('standard', { locale: 'en' }),
     sensitive: {
       diagnosis: 'No disability recorded',
@@ -533,6 +548,7 @@ export const seedLessons: Lesson[] = [
       },
     ],
     authorId: TEACHER_ID,
+    location: DEFAULT_LOCATION,
     createdAt: Date.parse('2026-09-01T08:00:00Z'),
     updatedAt: Date.parse('2026-09-01T08:00:00Z'),
     published: true,
@@ -599,6 +615,7 @@ export const seedLessons: Lesson[] = [
       },
     ],
     authorId: TEACHER_ID,
+    location: DEFAULT_LOCATION,
     createdAt: Date.parse('2026-09-08T08:00:00Z'),
     updatedAt: Date.parse('2026-09-08T08:00:00Z'),
     published: true,
@@ -665,6 +682,7 @@ export const seedLessons: Lesson[] = [
       },
     ],
     authorId: TEACHER_ID,
+    location: DEFAULT_LOCATION,
     createdAt: Date.parse('2026-09-15T08:00:00Z'),
     updatedAt: Date.parse('2026-09-15T08:00:00Z'),
     published: true,

@@ -9,7 +9,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
 const DIST_DIR = path.join(__dirname, '..', 'dist');
 const DB_FILE = path.join(DATA_DIR, 'tactalab-db.json');
-const BACKUP_FILE = path.join(DATA_DIR, 'tactalab-db.backup.json');
+const BACKUP_FILE = path.join(DATA_DIR, 'tactalab-db.json.bak');
+const LEGACY_BACKUP_FILE = path.join(DATA_DIR, 'tactalab-db.backup.json');
 const OLD_STORE_FILE = path.join(DATA_DIR, 'store.json');
 const PORT = Number(process.env.PORT || 8787);
 const SYNC_TOKEN = process.env.TACTALAB_SYNC_TOKEN || '';
@@ -52,10 +53,12 @@ async function ensureDataDir() {
 async function writeDb(db) {
   await ensureDataDir();
   const json = JSON.stringify(db, null, 2);
-  try {
-    await fs.copyFile(DB_FILE, BACKUP_FILE);
-  } catch {
-    /* no previous database yet */
+  for (const target of [BACKUP_FILE, LEGACY_BACKUP_FILE]) {
+    try {
+      await fs.copyFile(DB_FILE, target);
+    } catch {
+      /* no previous database yet */
+    }
   }
   const tmp = `${DB_FILE}.tmp`;
   await fs.writeFile(tmp, json, 'utf8');
@@ -74,14 +77,18 @@ async function readDb() {
     const parsed = JSON.parse(raw);
     return { ...DEFAULT_DB, ...parsed };
   } catch {
-    try {
-      const raw = await fs.readFile(BACKUP_FILE, 'utf8');
-      const parsed = JSON.parse(raw);
-      await writeDb({ ...DEFAULT_DB, ...parsed });
-      return { ...DEFAULT_DB, ...parsed };
-    } catch {
+    for (const candidate of [BACKUP_FILE, LEGACY_BACKUP_FILE]) {
       try {
-        const raw = await fs.readFile(OLD_STORE_FILE, 'utf8');
+        const raw = await fs.readFile(candidate, 'utf8');
+        const parsed = JSON.parse(raw);
+        await writeDb({ ...DEFAULT_DB, ...parsed });
+        return { ...DEFAULT_DB, ...parsed };
+      } catch {
+        /* try next backup candidate */
+      }
+    }
+    try {
+      const raw = await fs.readFile(OLD_STORE_FILE, 'utf8');
         const parsed = JSON.parse(raw);
         const migrated = { ...DEFAULT_DB, ...parsed };
         await writeDb(migrated);
@@ -91,7 +98,6 @@ async function readDb() {
         await writeDb(fresh);
         return fresh;
       }
-    }
   }
 }
 
@@ -402,11 +408,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/db/backup' && req.method === 'GET') {
+    let backupPath = BACKUP_FILE;
     try {
-      const buffer = await fs.readFile(BACKUP_FILE);
+      await fs.access(BACKUP_FILE);
+    } catch {
+      backupPath = LEGACY_BACKUP_FILE;
+    }
+    try {
+      const buffer = await fs.readFile(backupPath);
       res.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="tactalab-db.backup.json"',
+        'Content-Disposition': 'attachment; filename="tactalab-db.json.bak"',
         'Access-Control-Allow-Origin': '*',
       });
       res.end(buffer);

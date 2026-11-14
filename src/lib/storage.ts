@@ -1,4 +1,5 @@
-import type { AuditEntry, Lesson, MediaClip, OutboxItem, ProgressRecord, Student, User } from '../types';
+import type { AuditEntry, Lesson, LocationHierarchy, MediaClip, OutboxItem, ProgressRecord, Student, User } from '../types';
+import { DEFAULT_LOCATION } from '../types';
 import { seedLessons, seedProgress, seedStudents, seedUsers } from '../data/seed';
 import { encryptJson, hashPassword, randomSalt } from './crypto';
 import { idbClear, idbDelete, idbGet, idbGetAll, idbPut } from './idb';
@@ -44,6 +45,7 @@ export async function seedDatabase(force = false): Promise<void> {
       studentId: seed.studentId,
       childIds: seed.childIds,
       avatar: seed.avatar,
+      location: (seed as { location?: LocationHierarchy }).location ?? DEFAULT_LOCATION,
     });
   }
 
@@ -65,6 +67,8 @@ export async function seedDatabase(force = false): Promise<void> {
           : 'not-required'
         : 'not-required',
       a11y: seed.a11y,
+      gender: (seed as { gender?: Student['gender'] }).gender,
+      location: (seed as { location?: LocationHierarchy }).location ?? DEFAULT_LOCATION,
       iep: seed.iep,
       sensitive: await encryptJson(seed.sensitive),
       createdAt: now,
