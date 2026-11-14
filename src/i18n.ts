@@ -1,6 +1,6 @@
 import type { Locale } from './types';
 
-type Dict = Record<string, { en: string; rw: string }>;
+type Dict = Record<string, { en: string; rw?: string; fr?: string; sw?: string; ha?: string; ar?: string }>;
 
 /**
  * UI dictionary. Kinyarwanda translations are intentionally plain, classroom
@@ -330,12 +330,15 @@ const dict: Dict = {
   ictLab: { en: 'ICT lab readiness', rw: 'Laboratwari ya ICT' },
   printProposal: { en: 'Print proposal', rw: 'Capa inyandiko' },
   exportReb: { en: 'Export REB / Moodle package', rw: 'Kohereza porogisi ya REB / Moodle' },
+  toolkit: { en: 'Daily toolkit', rw: 'Ibikoresho bya buri munsi' },
+  devices: { en: 'Device repair hub', rw: 'Gusana ibikoresho' },
+  impact: { en: 'Pan-African impact', rw: 'Ingaruka muri Afurika' },
 };
 
 export function t(key: keyof typeof dict | string, locale: Locale): string {
   const entry = dict[key];
   if (!entry) return key;
-  return entry[locale] || entry.en;
+  return entry[locale] || entry.rw || entry.en;
 }
 
 export type TFunction = (key: string) => string;

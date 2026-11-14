@@ -78,6 +78,33 @@ backup at `server/data/tactalab-db.json.bak` (legacy `tactalab-db.backup.json`
 is also kept for compatibility). Client data is stored locally in
 IndexedDB (with a localStorage fallback) so the app works offline.
 
+## African language support
+
+TACTALAB supports six major African educational languages:
+
+- Kinyarwanda (`rw`)
+- English (`en`)
+- French (`fr`)
+- Swahili (`sw`)
+- Hausa (`ha`)
+- Arabic (`ar`, with automatic right-to-left layout)
+
+The locale selector in the header switches the entire UI. Missing translations
+fall back to English.
+
+## Deployment guide
+
+1. Install dependencies: `npm install`
+2. Build the PWA: `npm run build`
+3. Start the server: `npm start` (or `npm run dev:api` for API only)
+4. Open `http://localhost:8787` or the printed LAN IP.
+5. Optional cloud database: set `DATABASE_URL` (and `PG_SSL=false` if needed) before
+   starting; the server uses Postgres and falls back to local disk otherwise.
+6. Optional sync protection: set `TACTALAB_SYNC_TOKEN` to require HMAC-signed sync
+   bundles.
+7. For HTTPS deployments, serve the built `dist/` and API behind a TLS reverse
+   proxy so Web Crypto and PWA features remain available.
+
 ## Phase 5 — Commercial licensing, early screening, teacher CPD & REB ecosystem
 
 - **Multi-tenant licensing:** Four tiers (Community Free, School Pro, NGO/Donor Sponsored Cohort, Ministry/District Enterprise). Cryptographic offline `.tactalicense` keys signed with HMAC-SHA256; procurement quote & invoice generator with RWF/USD pricing, Mobile Money / Bank Transfer details, printable PDF invoices.
@@ -86,6 +113,21 @@ IndexedDB (with a localStorage fallback) so the app works offline.
 - **School accessibility audit:** Readiness scorecard for headteachers/district officers with a prioritized district/donor upgrade proposal export.
 - **REB / Moodle export:** Teacher Studio exports adapted lessons as IMS Common Cartridge / SCORM-ready XML for `elearning.reb.rw` or any national LMS.
 - **Hybrid database adapter:** `server/index.mjs` uses Postgres when `DATABASE_URL` is set, otherwise permanent atomic local disk storage.
+
+## Phase 7 — Daily student independence, device repair, inclusive SOS & Pan-African scale
+
+- **Daily Study & Independence Toolkit:** Offline camera reader with on-device OCR, colour/contrast detection, read-aloud and Braille output; accessible study planner with Pomodoro pacing, step-by-step homework breakdown, sensory-calm break mode; peer buddy matcher for note-takers and sign/Braille partners.
+- **Assistive Device Inventory & Repair Hub:** Schools log Perkins Braillers, Orbit Readers, hearing aids, wheelchairs and screen-reader laptops; one-tap repair tickets; Rwandan assistive-tech/rehabilitation directory; repair turnaround tracking.
+- **Inclusive Emergency & Silent SOS:** Persistent one-tap silent SOS with location and assistance needed; multi-sensory school broadcast with high-contrast strobes, vibration, spoken evacuation guidance and simple 3-step icons.
+- **Pan-African localization:** UI supports Kinyarwanda, English, French, Swahili, Hausa and Arabic, including automatic `dir="rtl"` for Arabic.
+- **Pan-African Impact Overview:** Anonymized metrics dashboard for schools onboarded, learners supported, lessons adapted, devices maintained and SDMS readiness.
+- **Role-organized navigation:** Sidebar groups features by Student, Teacher, Parent/Caregiver and SNECO/Admin.
+
+## Phase 6 — Quality, security, compliance & resilience
+
+- **Security & compliance:** Rwanda Law No. 058/2021 consent gates, AES-256-GCM encrypted profiles, RBAC, audit log, DPO compliance panel, data consent and redaction.
+- **Resilience:** IndexedDB-first storage, outbox sync, classroom hub bundles, full-state snapshots, USSD feature-phone simulator and low-RAM mode.
+- **Accessibility quality:** WCAG AAA themes, reading ruler, dwell/switch scanning, voice commands, Braille/tactile export and easy-read views.
 
 ## Phase 4 — MINEDUC, NESA and multi-school features
 

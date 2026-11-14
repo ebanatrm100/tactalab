@@ -5,6 +5,7 @@ import { onCommand, sendCommand } from '../lib/bus';
 import { tts } from '../lib/speech';
 import { useApp, useT } from '../state/AppContext';
 import { A11yPanel } from './A11yPanel';
+import { EmergencySos } from './EmergencySos';
 import { Modal, ReadingRuler } from './ui';
 
 const ROLE_KEY = {
@@ -55,11 +56,16 @@ export function Shell() {
       { to: '/', label: t('dashboard'), icon: '🏠', end: true },
       { to: '/lessons', label: t('lessons'), icon: '📚' },
     ];
+    if (effectiveRole === 'student') {
+      items.push({ to: '/toolkit', label: t('toolkit'), icon: '🎒' });
+    }
     if (effectiveRole === 'teacher' || effectiveRole === 'sneco') {
       items.push({ to: '/studio', label: t('studio'), icon: '✍🏾' });
       items.push({ to: '/students', label: t('students'), icon: '👥' });
       items.push({ to: '/exams', label: t('examGenerator'), icon: '📝' });
       items.push({ to: '/language-packs', label: t('languagePackStudio'), icon: '🎙' });
+      items.push({ to: '/devices', label: t('devices'), icon: '🛠️' });
+      items.push({ to: '/impact', label: t('impact'), icon: '🌍' });
       items.push({ to: '/licensing', label: t('licensing'), icon: '🏢' });
       items.push({ to: '/screening', label: t('screening'), icon: '🩺' });
       items.push({ to: '/cpd', label: t('cpd'), icon: '🎓' });
@@ -190,24 +196,19 @@ export function Shell() {
                 </button>
               </div>
 
-              <div className="flex items-center gap-1" role="group" aria-label={t('language')}>
-                <button
-                  type="button"
-                  className="chip !min-h-8 !px-2 !text-xs"
-                  aria-pressed={a11y.locale === 'en'}
-                  onClick={() => setLocale('en')}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  className="chip !min-h-8 !px-2 !text-xs"
-                  aria-pressed={a11y.locale === 'rw'}
-                  onClick={() => setLocale('rw')}
-                >
-                  RW
-                </button>
-              </div>
+              <select
+                className="select !min-h-9 !w-auto !py-1 text-sm"
+                value={a11y.locale}
+                onChange={(event) => setLocale(event.target.value as any)}
+                aria-label={t('language')}
+              >
+                <option value="en">EN</option>
+                <option value="rw">RW</option>
+                <option value="fr">FR</option>
+                <option value="sw">SW</option>
+                <option value="ha">HA</option>
+                <option value="ar">AR</option>
+              </select>
 
               <button
                 type="button"
@@ -373,6 +374,7 @@ export function Shell() {
 
       {flash ? <div className="flash-overlay" aria-hidden="true" key={lastToast.current ?? 'flash'} /> : null}
       <ReadingRuler />
+      <EmergencySos />
       <A11yPanel open={a11yOpen} onClose={() => setA11yOpen(false)} />
 
       <Modal

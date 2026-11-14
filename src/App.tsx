@@ -7,6 +7,9 @@ import { Licensing } from './pages/Licensing';
 import { Screening } from './pages/Screening';
 import { Cpd } from './pages/Cpd';
 import { Audit } from './pages/Audit';
+import { Toolkit } from './pages/Toolkit';
+import { Devices } from './pages/Devices';
+import { Impact } from './pages/Impact';
 import { LanguagePacks } from './pages/LanguagePacks';
 import { LessonReader } from './pages/LessonReader';
 import { Lessons } from './pages/Lessons';
@@ -89,6 +92,9 @@ export default function App() {
         <Route path="/screening" element={<Screening />} />
         <Route path="/cpd" element={<Cpd />} />
         <Route path="/audit" element={<Audit />} />
+        <Route path="/toolkit" element={<Toolkit />} />
+        <Route path="/devices" element={<Devices />} />
+        <Route path="/impact" element={<Impact />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

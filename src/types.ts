@@ -1,4 +1,4 @@
-export type Locale = 'en' | 'rw';
+export type Locale = 'en' | 'rw' | 'fr' | 'sw' | 'ha' | 'ar';
 export type PackLocale = 'en' | 'rw' | 'fr' | 'sw';
 export type Mode = 'standard' | 'visual' | 'hearing' | 'motor' | 'cognitive';
 export type Role = 'teacher' | 'student' | 'parent' | 'sneco';

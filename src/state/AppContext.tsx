@@ -253,6 +253,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     root.dataset.mode = a11y.mode;
     root.dataset.contrast = a11y.contrast;
     root.lang = a11y.locale;
+    root.dir = a11y.locale === 'ar' ? 'rtl' : 'ltr';
     root.style.setProperty('--font-scale', String(a11y.fontScale));
     root.classList.toggle('dyslexic-font', a11y.dyslexiaFont);
     root.classList.toggle('reduce-motion', a11y.reduceMotion);
