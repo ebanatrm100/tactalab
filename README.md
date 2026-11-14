@@ -78,6 +78,15 @@ backup at `server/data/tactalab-db.json.bak` (legacy `tactalab-db.backup.json`
 is also kept for compatibility). Client data is stored locally in
 IndexedDB (with a localStorage fallback) so the app works offline.
 
+## Phase 5 — Commercial licensing, early screening, teacher CPD & REB ecosystem
+
+- **Multi-tenant licensing:** Four tiers (Community Free, School Pro, NGO/Donor Sponsored Cohort, Ministry/District Enterprise). Cryptographic offline `.tactalicense` keys signed with HMAC-SHA256; procurement quote & invoice generator with RWF/USD pricing, Mobile Money / Bank Transfer details, printable PDF invoices.
+- **Early disability screening:** Non-stigmatizing 5-minute functional screening (visual, audio, reading, motor) generating a recommended accessibility profile and a parent referral summary.
+- **Teacher CPD micro-academy:** Three interactive modules (UDL, multi-disabled learners, exam accommodations) with quick checks and a printable Inclusive Educator Certificate stamped with a SHA-256 verification ID.
+- **School accessibility audit:** Readiness scorecard for headteachers/district officers with a prioritized district/donor upgrade proposal export.
+- **REB / Moodle export:** Teacher Studio exports adapted lessons as IMS Common Cartridge / SCORM-ready XML for `elearning.reb.rw` or any national LMS.
+- **Hybrid database adapter:** `server/index.mjs` uses Postgres when `DATABASE_URL` is set, otherwise permanent atomic local disk storage.
+
 ## Phase 4 — MINEDUC, NESA and multi-school features
 
 - **Multi-school hierarchy:** lessons, users and analytics carry Province → District → Sector → School (default: Western Province → Nyabihu → Mukamira → Mukamira Secondary School).

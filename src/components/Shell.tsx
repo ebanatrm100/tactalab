@@ -60,6 +60,10 @@ export function Shell() {
       items.push({ to: '/students', label: t('students'), icon: '👥' });
       items.push({ to: '/exams', label: t('examGenerator'), icon: '📝' });
       items.push({ to: '/language-packs', label: t('languagePackStudio'), icon: '🎙' });
+      items.push({ to: '/licensing', label: t('licensing'), icon: '🏢' });
+      items.push({ to: '/screening', label: t('screening'), icon: '🩺' });
+      items.push({ to: '/cpd', label: t('cpd'), icon: '🎓' });
+      items.push({ to: '/audit', label: t('audit'), icon: '🏗️' });
     }
     items.push({ to: '/progress', label: t('progress'), icon: '📈' });
     items.push({ to: '/settings', label: t('settings'), icon: '⚙️' });

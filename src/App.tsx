@@ -3,6 +3,10 @@ import { Route, Routes } from 'react-router-dom';
 import { Shell } from './components/Shell';
 import { Dashboard } from './pages/Dashboard';
 import { Exams } from './pages/Exams';
+import { Licensing } from './pages/Licensing';
+import { Screening } from './pages/Screening';
+import { Cpd } from './pages/Cpd';
+import { Audit } from './pages/Audit';
 import { LanguagePacks } from './pages/LanguagePacks';
 import { LessonReader } from './pages/LessonReader';
 import { Lessons } from './pages/Lessons';
@@ -81,6 +85,10 @@ export default function App() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/exams" element={<Exams />} />
         <Route path="/language-packs" element={<LanguagePacks />} />
+        <Route path="/licensing" element={<Licensing />} />
+        <Route path="/screening" element={<Screening />} />
+        <Route path="/cpd" element={<Cpd />} />
+        <Route path="/audit" element={<Audit />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

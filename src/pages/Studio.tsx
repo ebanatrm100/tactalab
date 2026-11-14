@@ -152,6 +152,44 @@ function lintLesson(draft: Lesson, mediaClips: any[]): LintResult {
 
 export function Studio() {
   const { lessons, sessionUser, saveLesson, removeLesson, notify, mediaClips, a11y } = useApp();
+
+  const exportRebPackage = (lesson: Lesson) => {
+    const manifest = `<?xml version="1.0" encoding="UTF-8"?>
+<manifest xmlns="http://www.imsglobal.org/xsd/imscp_v1p1" xmlns:imsmd="http://www.imsglobal.org/xsd/imsmd_v1p2" identifier="tactalab-${lesson.id}">
+  <metadata>
+    <schema>IMS Common Cartridge</schema>
+    <schemaversion>1.1.0</schemaversion>
+    <imsmd:lom>
+      <imsmd:general>
+        <imsmd:title><imsmd:langstring xml:lang="en">${lesson.title}</imsmd:langstring></imsmd:title>
+        <imsmd:language>${lesson.language}</imsmd:language>
+      </imsmd:general>
+    </imsmd:lom>
+  </metadata>
+  <organizations default="TOC1">
+    <organization identifier="TOC1">
+      <title>${lesson.title}</title>
+      <item identifier="ITEM1" identifierref="RES1"><title>${lesson.title}</title></item>
+    </organization>
+  </organizations>
+  <resources>
+    <resource identifier="RES1" type="webcontent" href="lesson.html">
+      <file href="lesson.html"/>
+      <dependency identifierref="RES1"/>
+    </resource>
+  </resources>
+</manifest>`;
+    const lessonHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${lesson.title}</title></head><body><h1>${lesson.title}</h1><p>${lesson.summary}</p><div>${lesson.content}</div><h2>Quiz</h2>${lesson.quiz.map((q) => `<p>${q.prompt}</p>`).join('')}</body></html>`;
+    const bundle = `${manifest}\n<!-- lesson.html -->\n${lessonHtml}`;
+    const blob = new Blob([bundle], { type: 'application/xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reb-moodle-package-${lesson.id}.xml`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify('REB / Moodle package exported.', 'success');
+  };
   const navigate = useNavigate();
   const t = useT();
   const [editing, setEditing] = useState<Lesson | null>(null);
@@ -619,6 +657,9 @@ export function Studio() {
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className="btn btn-secondary" onClick={() => setEditing(lesson)}>
                     {t('edit')}
+                  </button>
+                  <button type="button" className="btn btn-secondary" onClick={() => exportRebPackage(lesson)}>
+                    {t('exportReb')}
                   </button>
                   <button
                     type="button"

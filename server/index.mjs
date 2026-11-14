@@ -12,6 +12,7 @@ const DB_FILE = path.join(DATA_DIR, 'tactalab-db.json');
 const BACKUP_FILE = path.join(DATA_DIR, 'tactalab-db.json.bak');
 const LEGACY_BACKUP_FILE = path.join(DATA_DIR, 'tactalab-db.backup.json');
 const OLD_STORE_FILE = path.join(DATA_DIR, 'store.json');
+const DATABASE_URL = process.env.DATABASE_URL || '';
 const PORT = Number(process.env.PORT || 8787);
 const SYNC_TOKEN = process.env.TACTALAB_SYNC_TOKEN || '';
 
@@ -46,11 +47,44 @@ function randomId(prefix = 'id') {
   return `${prefix}-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
 }
 
+let pgPool = null;
+async function getPgPool() {
+  if (!DATABASE_URL) return null;
+  if (pgPool) return pgPool;
+  try {
+    const { Pool } = await import('pg');
+    pgPool = new Pool({
+      connectionString: DATABASE_URL,
+      ssl: process.env.PG_SSL === 'false' ? false : { rejectUnauthorized: false },
+    });
+    await pgPool.query(
+      'CREATE TABLE IF NOT EXISTS tactalab_state (id int primary key, data jsonb not null, updated_at timestamptz default now())',
+    );
+    return pgPool;
+  } catch (error) {
+    console.error('Postgres unavailable, falling back to local disk:', error instanceof Error ? error.message : error);
+    pgPool = null;
+    return null;
+  }
+}
+
 async function ensureDataDir() {
   await fs.mkdir(DATA_DIR, { recursive: true });
 }
 
 async function writeDb(db) {
+  const pool = await getPgPool();
+  if (pool) {
+    try {
+      await pool.query(
+        'INSERT INTO tactalab_state (id, data, updated_at) VALUES (1, $1, now()) ON CONFLICT (id) DO UPDATE SET data = $1, updated_at = now()',
+        [db],
+      );
+      return;
+    } catch (error) {
+      console.error('Postgres write failed, falling back to local disk:', error instanceof Error ? error.message : error);
+    }
+  }
   await ensureDataDir();
   const json = JSON.stringify(db, null, 2);
   for (const target of [BACKUP_FILE, LEGACY_BACKUP_FILE]) {
@@ -71,6 +105,21 @@ async function writeDb(db) {
 }
 
 async function readDb() {
+  const pool = await getPgPool();
+  if (pool) {
+    try {
+      const result = await pool.query('SELECT data FROM tactalab_state WHERE id = 1');
+      if (result.rows.length > 0) {
+        const parsed = result.rows[0].data;
+        return { ...DEFAULT_DB, ...parsed };
+      }
+      const fresh = { ...DEFAULT_DB };
+      await writeDb(fresh);
+      return fresh;
+    } catch (error) {
+      console.error('Postgres read failed, falling back to local disk:', error instanceof Error ? error.message : error);
+    }
+  }
   await ensureDataDir();
   try {
     const raw = await fs.readFile(DB_FILE, 'utf8');
