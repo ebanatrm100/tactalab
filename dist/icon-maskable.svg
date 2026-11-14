@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TACTALAB logo">
+  <rect width="512" height="512" fill="#0b6b53"/>
+  <g fill="#ffffff">
+    <circle cx="192" cy="176" r="24"/>
+    <circle cx="192" cy="256" r="24"/>
+    <circle cx="192" cy="336" r="24"/>
+    <circle cx="268" cy="176" r="24"/>
+    <circle cx="268" cy="256" r="24"/>
+    <circle cx="268" cy="336" r="24"/>
+  </g>
+  <rect x="318" y="166" width="56" height="180" rx="20" fill="#ffdd57"/>
+</svg>

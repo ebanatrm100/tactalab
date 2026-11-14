@@ -1,0 +1,26 @@
+{
+  "name": "TACTALAB — Universal Classroom",
+  "short_name": "TACTALAB",
+  "description": "Offline-first accessibility engine that adapts one lesson to visual, hearing, motor and cognitive needs.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f8f7",
+  "theme_color": "#0b6b53",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

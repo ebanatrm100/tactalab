@@ -1,0 +1,12 @@
+{
+  "lessons": {
+    "l-test": {
+      "id": "l-test",
+      "title": "Persisted lesson",
+      "content": "hello"
+    }
+  },
+  "students": {},
+  "progress": {},
+  "outbox": []
+}
