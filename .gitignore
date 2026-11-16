@@ -1,3 +1,5 @@
 node_modules/ 
 dist/ 
 server/data/*.bak 
+server/data/tts-cache/ 
+start-tactalab.bat 

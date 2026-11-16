@@ -12,9 +12,16 @@ const DB_FILE = path.join(DATA_DIR, 'tactalab-db.json');
 const BACKUP_FILE = path.join(DATA_DIR, 'tactalab-db.json.bak');
 const LEGACY_BACKUP_FILE = path.join(DATA_DIR, 'tactalab-db.backup.json');
 const OLD_STORE_FILE = path.join(DATA_DIR, 'store.json');
+const TTS_CACHE_DIR = path.join(DATA_DIR, 'tts-cache');
 const DATABASE_URL = process.env.DATABASE_URL || '';
 const PORT = Number(process.env.PORT || 8787);
 const SYNC_TOKEN = process.env.TACTALAB_SYNC_TOKEN || '';
+// Meta MMS-TTS Kinyarwanda (native Rwandan voice). Hugging Face inference now
+// requires an access token; without one synthesis fails cleanly and the client
+// falls back to any cached/human audio or the device voice.
+const HF_TOKEN = process.env.HF_TOKEN || '';
+const HF_TTS_MODEL = process.env.HF_TTS_MODEL || 'facebook/mms-tts-kin';
+const TTS_MAX_CHARS = 1200;
 
 const DEFAULT_DB = {
   lessons: {},
@@ -70,6 +77,114 @@ async function getPgPool() {
 
 async function ensureDataDir() {
   await fs.mkdir(DATA_DIR, { recursive: true });
+}
+
+async function ensureTtsCacheDir() {
+  await fs.mkdir(TTS_CACHE_DIR, { recursive: true });
+}
+
+/** Stable key for a paragraph's native voice, as required by the offline cache. */
+function kinyarwandaTtsHash(lessonId, paragraphIndex, text) {
+  return crypto
+    .createHash('sha256')
+    .update(`${lessonId}|${paragraphIndex}|${text}`)
+    .digest('hex');
+}
+
+function sniffAudioMime(buffer) {
+  if (Buffer.isBuffer(buffer) && buffer.length >= 4) {
+    const magic = buffer.subarray(0, 4).toString('latin1');
+    if (magic === 'fLaC') return 'audio/flac';
+    if (magic === 'OggS') return 'audio/ogg';
+    if (magic === 'RIFF') return 'audio/wav';
+    if (magic === 'FORM') return 'audio/wav';
+    if (magic === '\u001aE\u00df\u00a3') return 'audio/webm';
+    if (buffer.subarray(0, 3).toString('latin1') === 'ID3') return 'audio/mpeg';
+    if (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0) return 'audio/mpeg';
+  }
+  return 'audio/mpeg';
+}
+
+function sendAudio(res, buffer, meta = {}) {
+  res.writeHead(200, {
+    'Content-Type': sniffAudioMime(buffer),
+    'Content-Length': buffer.length,
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    'Access-Control-Allow-Origin': '*',
+    'X-TTS-Cache': meta.cache || 'hit',
+    'X-TTS-Model': HF_TTS_MODEL,
+    ...SECURITY_HEADERS,
+  });
+  res.end(buffer);
+}
+
+const inflightTts = new Map();
+let hfBlockedUntil = 0;
+
+function requestSignal(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  timer.unref?.();
+  return controller.signal;
+}
+
+/** Calls Hugging Face inference for Meta's native Kinyarwanda voice model. */
+async function synthesizeKinyarwanda(text) {
+  if (process.env.TACTALAB_FORCE_OFFLINE === '1') throw new Error('offline-mode');
+  if (hfBlockedUntil > Date.now()) throw new Error('hf-unauthorized');
+  const endpoints = [
+    `https://router.huggingface.co/hf-inference/models/${HF_TTS_MODEL}`,
+    `https://api-inference.huggingface.co/models/${HF_TTS_MODEL}`,
+  ];
+  const headers = {
+    'Content-Type': 'application/json',
+    Accept: 'audio/flac, audio/mpeg, audio/wav, audio/ogg, */*',
+  };
+  if (HF_TOKEN) headers.Authorization = `Bearer ${HF_TOKEN}`;
+  let lastError = 'tts-unavailable';
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ inputs: text, options: { wait_for_model: true } }),
+        signal: requestSignal(45_000),
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => '');
+        // Missing/invalid token: stop retrying so offline fallback is instant.
+        if (response.status === 401 || response.status === 403) {
+          hfBlockedUntil = Date.now() + 5 * 60_000;
+          throw new Error('hf-unauthorized');
+        }
+        lastError = `hf-${response.status}`;
+        console.warn(`[tts] ${HF_TTS_MODEL} HTTP ${response.status}: ${detail.slice(0, 240)}`);
+        continue;
+      }
+      const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+      if (contentType.includes('application/json')) {
+        lastError = 'hf-model-loading';
+        const detail = await response.text().catch(() => '');
+        console.warn(`[tts] ${HF_TTS_MODEL} returned JSON: ${detail.slice(0, 240)}`);
+        continue;
+      }
+      const buffer = Buffer.from(await response.arrayBuffer());
+      if (!buffer.length) {
+        lastError = 'hf-empty-audio';
+        continue;
+      }
+      hfBlockedUntil = 0;
+      return buffer;
+    } catch (error) {
+      if (error instanceof Error && error.message === 'hf-unauthorized') throw error;
+      lastError = error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'hf-timeout' : 'hf-unreachable';
+      console.warn(`[tts] ${endpoint} failed:`, error instanceof Error ? error.message : error);
+    }
+  }
+  throw new Error(lastError);
 }
 
 async function writeDb(db) {
@@ -216,15 +331,17 @@ const SECURITY_HEADERS = {
 // Simple in-memory per-IP rate limiter for API endpoints.
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 120;
+const TTS_RATE_LIMIT_MAX = 900; // Pre-caching a whole school fires many cached reads.
 const rateLimitBuckets = new Map();
-function rateLimitOk(ip) {
+function rateLimitOk(ip, max = RATE_LIMIT_MAX, scope = 'api') {
+  const key = `${scope}:${ip}`;
   const now = Date.now();
-  const bucket = rateLimitBuckets.get(ip);
+  const bucket = rateLimitBuckets.get(key);
   if (!bucket || now > bucket.resetAt) {
-    rateLimitBuckets.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    rateLimitBuckets.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
     return true;
   }
-  if (bucket.count >= RATE_LIMIT_MAX) return false;
+  if (bucket.count >= max) return false;
   bucket.count += 1;
   return true;
 }
@@ -306,7 +423,8 @@ const server = http.createServer(async (req, res) => {
   const clientIp = String(req.socket?.remoteAddress || 'unknown');
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname.startsWith('/api/')) {
-    if (!rateLimitOk(clientIp)) {
+    const isTts = url.pathname === '/api/tts/kinyarwanda';
+    if (!rateLimitOk(clientIp, isTts ? TTS_RATE_LIMIT_MAX : RATE_LIMIT_MAX, isTts ? 'tts' : 'api')) {
       sendJson(res, 429, { error: 'rate-limit-exceeded' });
       return;
     }
@@ -477,6 +595,114 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === '/api/media/native-voice' && req.method === 'GET') {
+    try {
+      const db = await readDb();
+      const locale = String(url.searchParams.get('locale') || 'rw').toLowerCase();
+      const collection = db.media && typeof db.media === 'object' && !Array.isArray(db.media) ? Object.values(db.media) : [];
+      const clips = collection.filter(
+        (clip) =>
+          clip &&
+          clip.kind === 'audio' &&
+          String(clip.locale || '').toLowerCase() === locale &&
+          typeof clip.dataUrl === 'string' &&
+          clip.dataUrl.startsWith('data:'),
+      );
+      sendJson(res, 200, { ok: true, locale, clips });
+    } catch (error) {
+      sendJson(res, 500, { ok: false, error: error instanceof Error ? error.message : 'media-read-failed' });
+    }
+    return;
+  }
+
+  if (url.pathname === '/api/tts/kinyarwanda' && (req.method === 'GET' || req.method === 'POST')) {
+    let body = {};
+    if (req.method === 'POST') {
+      try {
+        body = await parseBody(req);
+      } catch {
+        sendJson(res, 400, { ok: false, error: 'invalid-json' });
+        return;
+      }
+    }
+    const rawText = String(body.text ?? url.searchParams.get('text') ?? '');
+    const text = rawText.replace(/\s+/g, ' ').trim().slice(0, TTS_MAX_CHARS);
+    if (!text) {
+      sendJson(res, 400, { ok: false, error: 'empty-text' });
+      return;
+    }
+    const lessonId = String(body.lessonId ?? url.searchParams.get('lessonId') ?? '').slice(0, 160);
+    const rawParagraph = Number(body.paragraphIndex ?? url.searchParams.get('paragraphIndex') ?? 0);
+    const paragraphIndex = Number.isFinite(rawParagraph) ? Math.trunc(rawParagraph) : 0;
+    const cacheOnly = body.cacheOnly === true ||
+      ['1', 'true', 'yes'].includes(String(body.cacheOnly ?? url.searchParams.get('cacheOnly') ?? '').toLowerCase());
+    const hash = kinyarwandaTtsHash(lessonId, paragraphIndex, text);
+    const cacheFile = path.join(TTS_CACHE_DIR, `${hash}.audio`);
+
+    // Tier 2 — permanent offline cache: serve from disk with zero internet.
+    try {
+      const cached = await fs.readFile(cacheFile);
+      if (cached.length > 0) {
+        if (cacheOnly) {
+          sendJson(res, 200, {
+            ok: true,
+            lang: 'rw',
+            hash,
+            cached: true,
+            bytes: cached.length,
+            mime: sniffAudioMime(cached),
+            model: HF_TTS_MODEL,
+          });
+        } else {
+          sendAudio(res, cached, { cache: 'hit' });
+        }
+        return;
+      }
+    } catch {
+      /* not cached yet — synthesize below */
+    }
+
+    let job = inflightTts.get(hash);
+    if (!job) {
+      job = synthesizeKinyarwanda(text).finally(() => inflightTts.delete(hash));
+      inflightTts.set(hash, job);
+    }
+    try {
+      const audio = await job;
+      try {
+        await ensureTtsCacheDir();
+        await fs.writeFile(cacheFile, audio);
+      } catch (error) {
+        console.error('[tts] could not persist cache file:', error instanceof Error ? error.message : error);
+      }
+      if (cacheOnly) {
+        sendJson(res, 200, {
+          ok: true,
+          lang: 'rw',
+          hash,
+          cached: false,
+          bytes: audio.length,
+          mime: sniffAudioMime(audio),
+          model: HF_TTS_MODEL,
+        });
+      } else {
+        sendAudio(res, audio, { cache: 'miss' });
+      }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'unknown';
+      console.warn(`[tts] native Kinyarwanda voice unavailable: ${detail}`);
+      sendJson(res, 503, {
+        ok: false,
+        lang: 'rw',
+        error: 'native-tts-unavailable',
+        detail,
+        cached: false,
+        model: HF_TTS_MODEL,
+      });
+    }
+    return;
+  }
+
   if (req.method === 'GET' || req.method === 'HEAD') {
     const requested = decodeURIComponent(url.pathname || '/');
     const safePath = path.normalize(requested).replace(/^\/+/, '');
@@ -507,11 +733,13 @@ const server = http.createServer(async (req, res) => {
   sendJson(res, 404, { error: 'not-found' });
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', '0.0.0.0', () => {
   console.log(`TACTALAB sync + USSD server listening on http://localhost:${PORT}`);
   for (const ip of localLanIps()) {
     console.log(`  LAN (Wi-Fi): http://${ip}:${PORT}`);
   }
   console.log(`Permanent database: ${DB_FILE}`);
+  console.log(`Kinyarwanda voice cache: ${TTS_CACHE_DIR}`);
+  console.log(`Native voice model: ${HF_TTS_MODEL}${HF_TOKEN ? ' (authenticated)' : ' (public inference)'}`);
   console.log(`Serving static files from: ${DIST_DIR}`);
 });

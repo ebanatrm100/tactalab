@@ -3,6 +3,7 @@ import { useApp, useT } from '../state/AppContext';
 import { loadAuditLog, readKv, writeKv } from '../lib/storage';
 import { AdminDatabasePanel } from '../components/AdminDatabasePanel';
 import { ClassroomHub } from '../components/ClassroomHub';
+import { NativeVoiceCachePanel } from '../components/NativeVoiceCachePanel';
 import { FullStateSnapshotPanel } from '../components/FullStateSnapshotPanel';
 import { MinEducReportPanel } from '../components/MinEducReportPanel';
 import { TactileBridge } from '../components/TactileBridge';
@@ -48,6 +49,13 @@ export function Settings() {
         <h2 className="section-title">{t('classroomHub')}</h2>
         <ClassroomHub />
       </section>
+
+      {sessionUser?.role === 'teacher' || sessionUser?.role === 'sneco' ? (
+        <section className="card space-y-3">
+          <h2 className="section-title">Offline Hub — native Kinyarwanda voice</h2>
+          <NativeVoiceCachePanel />
+        </section>
+      ) : null}
 
       <section className="card space-y-3">
         <h2 className="section-title">{t('ussdSimulator')}</h2>

@@ -5,6 +5,12 @@ import { MODE_META } from '../data/modes';
 import { lessonTextForLocale, sanitizeText, splitParagraphs, splitSentences, toEasyRead } from '../lib/adapt';
 import { onCommand, sendCommand } from '../lib/bus';
 import { tts, useTts } from '../lib/speech';
+import {
+  fetchKinyarwandaVoice,
+  playNativeKinyarwandaAudio,
+  type NativeAudioOutcome,
+  type NativeAudioPlayback,
+} from '../lib/kinyarwandaTts';
 import { useSwitchScan } from '../components/useSwitchScan';
 import { BrailleExport } from '../components/BrailleExport';
 import { FeedbackWidget } from '../components/FeedbackWidget';
@@ -42,6 +48,12 @@ export function LessonReader() {
   const quizRef = useRef<QuizHandle>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const mainHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [nativeReading, setNativeReading] = useState(false);
+  const [nativePaused, setNativePaused] = useState(false);
+  const [nativeActiveIndex, setNativeActiveIndex] = useState(-1);
+  const nativeAudioRef = useRef<NativeAudioPlayback | null>(null);
+  const nativeRunRef = useRef(0);
+  const nativeTtsDownRef = useRef(false);
 
   useSwitchScan(scanOn, contentRef);
 
@@ -64,32 +76,164 @@ export function LessonReader() {
   );
   const easyChunks = useMemo(() => toEasyRead(content, locale), [content, locale]);
 
-  const activeIndex =
+  const speechIndex =
     speech.segments.length === segments.length && speech.index >= 0 ? speech.index : -1;
+  const activeIndex = nativeReading
+    ? nativeActiveIndex >= 0
+      ? nativeActiveIndex
+      : speechIndex
+    : speechIndex;
 
   const canRecord = Boolean(activeStudent);
   const studentId = activeStudent?.id;
-  const isSpeaking = speech.status === 'speaking';
-  const isPaused = speech.status === 'paused';
+  const isSpeaking = nativeReading ? !nativePaused : speech.status === 'speaking';
+  const isPaused = nativeReading ? nativePaused : speech.status === 'paused';
+  const hasKinyarwandaText = Boolean(lesson?.contentRw?.trim());
 
   const readingMinutes = Math.max(1, Math.round(content.split(/\s+/).filter(Boolean).length / 180));
 
-  const playNativeClip = (paragraphIndex: number): boolean => {
-    const nativeClip = mediaClips.find(
-      (clip) =>
-        clip.kind === 'audio' &&
-        clip.lessonId === lesson?.id &&
-        clip.paragraphIndex === paragraphIndex &&
-        clip.locale === locale,
+  // Normalise the different key spellings used by the Language & sign pack
+  // studio and the shared server database (dataUrl/audioDataUrl/audioUrl,
+  // lessonId/lesson_id, paragraphIndex/paragraph_index, locale/language).
+  const nativeClipSrc = (clip: any): string =>
+    String(
+      clip?.dataUrl ??
+        clip?.audioDataUrl ??
+        clip?.audioUrl ??
+        clip?.data_url ??
+        clip?.audio_url ??
+        '',
     );
+
+  const savedRwandanClipFor = (paragraphIndex: number) => {
+    return mediaClips.find((clip: any) => {
+      const clipLessonId = clip?.lessonId ?? clip?.lesson_id;
+      const clipParagraph = clip?.paragraphIndex ?? clip?.paragraph_index ?? clip?.paragraph;
+      const clipLocale = clip?.locale ?? clip?.language;
+      const src = nativeClipSrc(clip);
+      return (
+        clip?.kind === 'audio' &&
+        (clipLessonId === undefined || clipLessonId === lesson?.id) &&
+        clipParagraph === paragraphIndex &&
+        clipLocale === 'rw' &&
+        src.startsWith('data:')
+      );
+    }) as any;
+  };
+
+  const playNativeClip = (paragraphIndex: number): boolean => {
+    const nativeClip = savedRwandanClipFor(paragraphIndex) ??
+      mediaClips.find(
+        (clip) =>
+          clip.kind === 'audio' &&
+          clip.lessonId === lesson?.id &&
+          clip.paragraphIndex === paragraphIndex &&
+          clip.locale === locale,
+      );
     if (!nativeClip) return false;
-    const audio = new Audio(nativeClip.dataUrl);
+    const audio = new Audio(nativeClipSrc(nativeClip) || nativeClip.dataUrl);
     audio.play().catch(() => undefined);
     return true;
   };
 
+  const playNativeAudio = (src: string): Promise<NativeAudioOutcome> => {
+    const playback = playNativeKinyarwandaAudio(src);
+    nativeAudioRef.current = playback;
+    setNativePaused(false);
+    return playback.finished.then((outcome) => {
+      if (nativeAudioRef.current === playback) nativeAudioRef.current = null;
+      return outcome;
+    });
+  };
+
+  /**
+   * Reads Kinyarwanda paragraph by paragraph: a real human recording when the
+   * teacher attached one (Tier 1), otherwise native Rwandan neural audio from
+   * `/api/tts/kinyarwanda`, which caches to disk and then works offline
+   * (Tier 2). Only when that is impossible (offline and uncached) does it fall
+   * back to the device voice so reading never stops.
+   */
+  const playNativeSequence = (fromIndex = 0) => {
+    if (!lesson || !segments.length) return;
+    const run = ++nativeRunRef.current;
+    tts.stop();
+    const previous = nativeAudioRef.current;
+    nativeAudioRef.current = null;
+    if (previous) previous.stop();
+    let startParagraph = 0;
+    for (let i = 0; i < paragraphBlocks.length; i += 1) {
+      const start = paragraphBlocks.slice(0, i).reduce((sum, block) => sum + block.length, 0);
+      const length = paragraphBlocks[i]?.length ?? 0;
+      if (fromIndex >= start && fromIndex < start + length) {
+        startParagraph = i;
+        break;
+      }
+      if (i === paragraphBlocks.length - 1) startParagraph = i;
+    }
+    if (fromIndex >= segments.length) startParagraph = paragraphBlocks.length;
+    nativeTtsDownRef.current = false;
+    setNativeReading(true);
+    setNativePaused(false);
+    setNativeActiveIndex(-1);
+    void (async () => {
+      for (let p = startParagraph; p < paragraphBlocks.length; p += 1) {
+        if (run !== nativeRunRef.current) break;
+        const firstSegIndex = paragraphBlocks.slice(0, p).reduce((sum, block) => sum + block.length, 0);
+        setNativeActiveIndex(firstSegIndex < segments.length ? firstSegIndex : -1);
+
+        // Tier 1 — human Rwandan recording attached to this paragraph.
+        const clip = savedRwandanClipFor(p);
+        if (clip) {
+          const outcome = await playNativeAudio(nativeClipSrc(clip) || clip.dataUrl);
+          if (outcome === 'stopped' || run !== nativeRunRef.current) break;
+          continue;
+        }
+
+        // Tier 2 — native Rwandan neural voice, permanently disk-cached server-side.
+        const paragraphText = paragraphBlocks[p].map((item) => item.text).join(' ');
+        let playedNative = false;
+        if (!nativeTtsDownRef.current && paragraphText.trim()) {
+          try {
+            const voice = await fetchKinyarwandaVoice({
+              lessonId: lesson.id,
+              paragraphIndex: p,
+              text: paragraphText,
+            });
+            if (run !== nativeRunRef.current) break;
+            const outcome = await playNativeAudio(voice.objectUrl);
+            playedNative = outcome === 'ended';
+            if (outcome === 'stopped' || run !== nativeRunRef.current) break;
+          } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') break;
+            nativeTtsDownRef.current = true;
+          }
+        }
+
+        // Last resort: the installed device voice keeps the lesson readable.
+        if (!playedNative && run === nativeRunRef.current) {
+          const paraSegments = paragraphBlocks[p].map((item) => item.text);
+          if (paraSegments.length) {
+            setNativeActiveIndex(-1);
+            await tts.speakAsync(paraSegments, locale);
+          }
+        }
+        if (run !== nativeRunRef.current) break;
+      }
+      if (run === nativeRunRef.current) {
+        setNativeReading(false);
+        setNativePaused(false);
+        setNativeActiveIndex(-1);
+        nativeAudioRef.current = null;
+      }
+    })();
+  };
+
   const startReading = (fromIndex = 0) => {
     if (!segments.length) return;
+    if (locale === 'rw' && hasKinyarwandaText) {
+      playNativeSequence(fromIndex);
+      return;
+    }
     const paragraphIndex = paragraphBlocks.findIndex((_, index) => {
       const start = paragraphBlocks.slice(0, index).reduce((sum, block) => sum + block.length, 0);
       return fromIndex >= start && fromIndex < start + (paragraphBlocks[index]?.length ?? 0);
@@ -97,10 +241,52 @@ export function LessonReader() {
     if (paragraphIndex >= 0 && playNativeClip(paragraphIndex)) return;
     tts.speak(segments, locale, fromIndex);
   };
-  const pauseReading = () => tts.pause();
-  const resumeReading = () => tts.resume();
-  const stopReading = () => tts.stop();
+  const pauseReading = () => {
+    if (nativeReading) {
+      const playback = nativeAudioRef.current;
+      if (playback) {
+        try {
+          playback.audio.pause();
+        } catch {
+          /* ignore */
+        }
+      } else {
+        tts.pause();
+      }
+      setNativePaused(true);
+      return;
+    }
+    tts.pause();
+  };
+  const resumeReading = () => {
+    if (nativeReading) {
+      const playback = nativeAudioRef.current;
+      if (playback) {
+        void playback.audio.play().catch(() => undefined);
+      } else {
+        tts.resume();
+      }
+      setNativePaused(false);
+      return;
+    }
+    tts.resume();
+  };
+  const stopReading = () => {
+    nativeRunRef.current += 1;
+    const playback = nativeAudioRef.current;
+    nativeAudioRef.current = null;
+    if (playback) playback.stop();
+    setNativeReading(false);
+    setNativePaused(false);
+    setNativeActiveIndex(-1);
+    tts.stop();
+  };
   const readParagraph = (paragraphIndex: number) => {
+    if (locale === 'rw' && hasKinyarwandaText) {
+      const startIndex = paragraphBlocks.slice(0, paragraphIndex).reduce((sum, block) => sum + block.length, 0);
+      playNativeSequence(startIndex);
+      return;
+    }
     if (playNativeClip(paragraphIndex)) return;
     const startIndex = paragraphBlocks.slice(0, paragraphIndex).reduce((sum, block) => sum + block.length, 0);
     startReading(startIndex);
@@ -378,13 +564,6 @@ export function LessonReader() {
                 </ol>
               ) : (
                 paragraphBlocks.map((block, paragraphIndex) => {
-                  const nativeClip = mediaClips.find(
-                    (clip) =>
-                      clip.kind === 'audio' &&
-                      clip.lessonId === lesson.id &&
-                      clip.paragraphIndex === paragraphIndex &&
-                      clip.locale === locale,
-                  );
                   return (
                     <>
                   <p key={paragraphIndex} className="text-base leading-relaxed">
@@ -405,13 +584,16 @@ export function LessonReader() {
                       ▶
                     </button>
                   </p>
-                  {nativeClip ? (
+                  {savedRwandanClipFor(paragraphIndex) ? (
                     <button
                       type="button"
                       className="btn btn-ghost !min-h-7 !px-2 text-xs"
-                      onClick={() => new Audio(nativeClip.dataUrl).play()}
+                      onClick={() => {
+                        const clip = savedRwandanClipFor(paragraphIndex);
+                        if (clip) new Audio(nativeClipSrc(clip) || clip.dataUrl).play().catch(() => undefined);
+                      }}
                     >
-                      🎙 Native voice
+                      ▶ Play Native Rwandan Voice
                     </button>
                   ) : null}
                   </>

@@ -102,7 +102,12 @@ fall back to English.
    starting; the server uses Postgres and falls back to local disk otherwise.
 6. Optional sync protection: set `TACTALAB_SYNC_TOKEN` to require HMAC-signed sync
    bundles.
-7. For HTTPS deployments, serve the built `dist/` and API behind a TLS reverse
+7. Native Kinyarwanda voice: set `HF_TOKEN` (Hugging Face access token) so
+   `POST /api/tts/kinyarwanda` can synthesize Meta's native Kinyarwanda model
+   `facebook/mms-tts-kin` (override with `HF_TTS_MODEL`). Audio is cached forever
+   in `server/data/tts-cache/<sha256>.audio`, so afterwards it plays with no
+   internet at all. Hugging Face currently requires a token for inference.
+8. For HTTPS deployments, serve the built `dist/` and API behind a TLS reverse
    proxy so Web Crypto and PWA features remain available.
 
 ## Phase 5 — Commercial licensing, early screening, teacher CPD & REB ecosystem

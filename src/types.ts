@@ -156,7 +156,7 @@ export interface ProgressRecord {
 
 export interface OutboxItem {
   id: string;
-  entity: 'lesson' | 'student' | 'progress';
+  entity: 'lesson' | 'student' | 'progress' | 'media';
   op: 'upsert' | 'delete';
   payload: unknown;
   at: number;

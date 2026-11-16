@@ -55,6 +55,7 @@ import {
 } from '../lib/storage';
 import { getDeviceId, pushOutbox } from '../lib/sync';
 import { tts } from '../lib/speech';
+import { loadServerNativeClips } from '../lib/kinyarwandaTts';
 
 export interface Toast {
   id: string;
@@ -211,7 +212,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setStudents(db.students);
         setLessons(db.lessons);
         setProgress(db.progress);
-        setMediaClips(await loadMediaClips());
+        const localClips = await loadMediaClips();
+        setMediaClips(localClips);
+        // Tier 1 — pick up human Kinyarwanda recordings saved in the shared
+        // server database (recorded on another teacher's device on the LAN).
+        void loadServerNativeClips('rw').then(async (serverClips) => {
+          if (!serverClips.length) return;
+          const known = new Set(localClips.map((clip) => clip.id));
+          const incoming = serverClips.filter((clip) => !known.has(clip.id));
+          if (!incoming.length) return;
+          for (const clip of incoming) await persistMediaClip(clip);
+          setMediaClips((current) => {
+            const ids = new Set(current.map((clip) => clip.id));
+            return [...incoming.filter((clip) => !ids.has(clip.id)), ...current];
+          });
+        });
 
         const session = await readKv<{ userId: string }>(SESSION_KEY);
         const restoredUser = session ? db.users.find((user) => user.id === session.userId) : null;
@@ -639,6 +654,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (clip: MediaClip) => {
       setMediaClips((current) => [clip, ...current.filter((item) => item.id !== clip.id)]);
       await persistMediaClip(clip);
+      queue({ id: randomId('out'), entity: 'media', op: 'upsert', payload: clip, at: Date.now() });
       void appendAudit({
         id: randomId('audit'),
         actorId: sessionUser?.id ?? 'system',
@@ -651,7 +667,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         at: Date.now(),
       });
     },
-    [sessionUser],
+    [queue, sessionUser],
   );
 
   const removeMediaClip = useCallback(

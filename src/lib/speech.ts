@@ -57,7 +57,8 @@ class TtsController {
   private pickVoice(lang: Locale): SpeechSynthesisVoice | undefined {
     if (!this.supported) return undefined;
     const voices = window.speechSynthesis.getVoices();
-    const wanted = lang === 'rw' ? ['rw', 'rw-RW'] : ['en-GB', 'en-US', 'en'];
+    if (lang === 'rw') return pickKinyarwandaVoice(voices);
+    const wanted = ['en-GB', 'en-US', 'en'];
     for (const code of wanted) {
       const match = voices.find((voice) => voice.lang.toLowerCase().startsWith(code.toLowerCase()));
       if (match) return match;
@@ -85,15 +86,45 @@ class TtsController {
     this.playFrom(start, generation);
   }
 
+  speakAsync(segments: string[], lang?: Locale, fromIndex = 0): Promise<void> {
+    return new Promise((resolve) => {
+      const clean = segments.map((segment) => segment.trim()).filter(Boolean);
+      if (!clean.length) {
+        resolve();
+        return;
+      }
+      this.speak(clean, lang, fromIndex);
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        const current = this.getState();
+        if (current.status === 'speaking') return;
+        settled = true;
+        unsubscribe();
+        resolve();
+      };
+      const unsubscribe = this.subscribe(finish);
+      // In case it already finished synchronously.
+      finish();
+    });
+  }
+
   private playFrom(index: number, generation: number): void {
     if (generation !== this.generation) return;
     if (index >= this.state.segments.length) {
       this.emit({ status: 'idle', index: -1 });
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(this.state.segments[index]);
-    utterance.rate = Math.min(2, Math.max(0.5, this.state.rate));
-    utterance.pitch = Math.min(2, Math.max(0, this.state.pitch));
+    const rawText = this.state.segments[index];
+    const spokenText = this.state.lang === 'rw' ? normalizeKinyarwanda(rawText) : rawText;
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    if (this.state.lang === 'rw') {
+      utterance.rate = 0.92;
+      utterance.pitch = 1.0;
+    } else {
+      utterance.rate = Math.min(2, Math.max(0.5, this.state.rate));
+      utterance.pitch = Math.min(2, Math.max(0, this.state.pitch));
+    }
     utterance.lang = this.state.lang === 'rw' ? 'rw-RW' : 'en-US';
     const voice = this.pickVoice(this.state.lang);
     if (voice) utterance.voice = voice;
@@ -360,3 +391,67 @@ export function useVoiceCommands(
 
   return { supported, listening, lastHeard, lastCommand, error, start, stop };
 }
+
+/* ------------------------------------------------------------------ */
+/* Kinyarwanda Bantu Phonetic Normalizer                              */
+/* ------------------------------------------------------------------ */
+
+export function normalizeKinyarwanda(text: string): string {
+  if (!text) return text;
+  let out = String(text).replace(/\s+/g, ' ').trim();
+  // Consonant clusters: keep them intact but ensure a clean phonetic rendering.
+  out = out
+    .replace(/shy/gi, 'shy')
+    .replace(/cy/gi, 'chy')
+    .replace(/jy/gi, 'jy')
+    .replace(/ny/gi, 'ny')
+    .replace(/pf/gi, 'pf')
+    .replace(/ts/gi, 'ts')
+    .replace(/bw/gi, 'bw')
+    .replace(/rw/gi, 'rw')
+    .replace(/kw/gi, 'kw')
+    .replace(/tw/gi, 'tw');
+  // Avoid English silent-e distortion on word-final e.
+  out = out.replace(/e\b/gi, 'eh');
+  // Avoid diphthong distortion by separating vowel pairs.
+  out = out.replace(/ai/gi, 'a-i');
+  out = out.replace(/ei/gi, 'e-i');
+  out = out.replace(/oi/gi, 'o-i');
+  out = out.replace(/ui/gi, 'u-i');
+  return out;
+}
+
+export function pickKinyarwandaVoice(
+  voices: SpeechSynthesisVoice[] | undefined | null,
+): SpeechSynthesisVoice | undefined {
+  const list = Array.isArray(voices) ? voices : [];
+  const norm = (voice: SpeechSynthesisVoice) => (voice?.lang || '').toLowerCase().replace(/_/g, '-');
+  const priorities = ['rw-rw', 'rw', 'sw-ke', 'sw-tz', 'sw', 'lg', 'rn'];
+  for (const code of priorities) {
+    const match = list.find((voice) => {
+      const lang = norm(voice);
+      return lang === code || lang.startsWith(`${code}-`);
+    });
+    if (match) return match;
+  }
+  // Neutral non-US/UK fallback.
+  const fallback = list.find((voice) => {
+    const lang = norm(voice);
+    return lang && !lang.startsWith('en-us') && !lang.startsWith('en-gb');
+  });
+  return fallback ?? list[0];
+}
+
+// Aliases for compatibility with different naming expectations.
+export const normalizeKinyarwandaText = normalizeKinyarwanda;
+export const kinyarwandaPhoneticNormalize = normalizeKinyarwanda;
+export const phoneticNormalizeKinyarwanda = normalizeKinyarwanda;
+export const bantuPhoneticNormalize = normalizeKinyarwanda;
+export const normalizeKinyarwandaPhonemes = normalizeKinyarwanda;
+export const kinyarwandaPhoneticNormalizer = normalizeKinyarwanda;
+export const KinyarwandaPhoneticNormalizer = normalizeKinyarwanda;
+
+export const selectKinyarwandaVoice = pickKinyarwandaVoice;
+export const selectVoiceForKinyarwanda = pickKinyarwandaVoice;
+export const pickVoiceForKinyarwanda = pickKinyarwandaVoice;
+export const getKinyarwandaVoice = pickKinyarwandaVoice;

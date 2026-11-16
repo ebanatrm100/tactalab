@@ -6,7 +6,59 @@
       "content": "hello"
     }
   },
-  "students": {},
+  "students": {
+    "s-aline": {
+      "id": "s-aline",
+      "name": "Aline Uwase",
+      "classLevel": "S2",
+      "mode": "visual",
+      "avatar": "👧🏾",
+      "teacherId": "u-teacher-1",
+      "guardianId": "u-parent-1",
+      "consentStatus": "not-required",
+      "a11y": {
+        "mode": "visual",
+        "modes": [
+          "visual"
+        ],
+        "locale": "rw",
+        "contrast": "yellow-black",
+        "fontScale": 1.75,
+        "dyslexiaFont": false,
+        "readingRuler": false,
+        "ttsRate": 1,
+        "ttsPitch": 1,
+        "captions": false,
+        "visualAlerts": false,
+        "dwell": false,
+        "scan": false,
+        "voice": false,
+        "easyRead": false,
+        "reduceMotion": false,
+        "largeTargets": true
+      },
+      "gender": "female",
+      "location": {
+        "province": "Western Province",
+        "district": "Nyabihu",
+        "sector": "Mukamira",
+        "school": "Mukamira Secondary School"
+      },
+      "iep": {
+        "goal": "Independently complete one ICT lesson per week with audio + Braille.",
+        "goalRw": "Kurangiza isomo rimwe rya ICT ku cyumweru akoresheje amajwi na Braille.",
+        "targetLessons": 4,
+        "reviewDate": "2026-12-05"
+      },
+      "sensitive": {
+        "v": 1,
+        "iv": "mEBGEbgHCSKDAMP0",
+        "data": "fsyax08dZ5u0Q9RGeTpC0P1X5jWVDeSFV9L0Ylod0ACqILVCnxtDPfm3ncBHDVTMcfXjr8/mjlXMvKcxF2LZXcQYo3EIed11RicH9OayWNxSHTtmitRSvVAPjBJ3qeQxzDIdakac++00XBEARpEPI9bcv107IOey6/pF+PbmyDTOXoJUj1yvvwUCMb3VJj6uhh7W7X9P7BHn3wawnzfxhPcbuAIAWuwgt6dFgwrOMTJySOooyLK5vPG71uJwbHxHtuztpIcdcoDgqdENw2vQIZuH/16uWOg7/sBtSLVal6w0AUoDjXAgSypLxxxRMikgdybAoll5rOb/oE8S/SvNo7YlhS8yT+LXQWx7zxYl0bMS+3CwZ7uLWRXL+8Vbdn+InaC/OxZxEcNOiIZnEOC5BAOQjp63VpjFDWGa7LU="
+      },
+      "createdAt": 1794665898540,
+      "updatedAt": 1794848032437
+    }
+  },
   "progress": {},
   "outbox": [],
   "users": {},
