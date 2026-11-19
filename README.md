@@ -1,3 +1,6 @@
+
+![Universal Classroom and Accessibility Engine](TACTALAB-UNIVERSAL CLASSROOM.png)
+
 # TACTALAB — Universal Classroom & Accessibility Engine
 
 Offline-first inclusive education platform for Rwanda and Africa. One standard lesson
