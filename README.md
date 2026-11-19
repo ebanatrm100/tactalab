@@ -1,4 +1,4 @@
-
+                                                 
 ![Universal Classroom and Accessibility Engine](classroom-banner.png)
 
 # TACTALAB — Universal Classroom & Accessibility Engine
@@ -32,7 +32,6 @@ Open:
 ## Development
 
 Run the dev frontend and API together:
-
 ```bash
 npm run app
 ```
@@ -41,15 +40,14 @@ This starts Vite on `http://localhost:5173` (with `/api` proxied to the API) and
 API on `http://localhost:8787`.
 
 Other scripts:
-
 ```bash
-npm run dev        # frontend only
-npm run dev:api    # API only
-npm run typecheck  # TypeScript check
-npm run test       # unit tests
-npm run build      # production build
+npm run dev             # frontend only
+npm run dev:api         # API only
+npm run typecheck       # TypeScript check
+npm run test            # unit tests
+npm run build           # production build
 ```
-
+                                  
 ## Demo accounts
 
 All demo passwords are intentionally public for testing.
