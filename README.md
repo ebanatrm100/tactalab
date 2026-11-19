@@ -1,5 +1,5 @@
 
-![Universal Classroom and Accessibility Engine](TACTALAB-UNIVERSAL CLASSROOM.png)
+![Universal Classroom and Accessibility Engine](classroom-banner.png)
 
 # TACTALAB — Universal Classroom & Accessibility Engine
 
