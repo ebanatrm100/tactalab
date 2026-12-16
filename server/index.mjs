@@ -4,6 +4,17 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
+import {
+  activateAccount,
+  authenticateRequest,
+  bootstrapInitialDirector,
+  bootstrapStatus,
+  confirmPasswordRecovery,
+  loginUser,
+  logoutSession,
+  requestPasswordRecovery,
+} from './auth/authService.mjs';
+import { serializeSessionCookie } from './auth/crypto.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -29,6 +40,8 @@ const DEFAULT_DB = {
   progress: {},
   outbox: [],
   users: {},
+  sessions: [],
+  authTokens: [],
   media: {},
   languagePacks: {},
   ussdSessions: [],
@@ -281,6 +294,18 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+function sendJsonWithHeaders(res, status, body, extraHeaders = {}) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Content-Type, x-sync-token, x-sync-signature',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    ...extraHeaders,
+    ...SECURITY_HEADERS,
+  });
+  res.end(JSON.stringify(body));
+}
+
 function parseBody(req) {
   return new Promise((resolve, reject) => {
     let data = '';
@@ -418,6 +443,208 @@ function verifySyncAuth(req, raw) {
   return req.headers['x-sync-token'] === SYNC_TOKEN;
 }
 
+function isSecureRequest(req) {
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return proto === 'https' || Boolean(req.socket?.encrypted);
+}
+
+function isLoopbackIp(ip) {
+  const raw = String(ip || '').trim().toLowerCase();
+  return raw === '127.0.0.1' || raw === '::1' || raw === '::ffff:127.0.0.1' || raw === 'localhost';
+}
+
+function checkAuthCsrf(req) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null;
+  const contentType = String(req.headers['content-type'] || '').toLowerCase();
+  if (!contentType.includes('application/json')) {
+    return { status: 415, error: 'unsupported-media-type' };
+  }
+  const origin = req.headers.origin;
+  if (origin) {
+    try {
+      const originUrl = new URL(String(origin));
+      const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+        .split(',')[0]
+        .trim();
+      if (!host || originUrl.host !== host) {
+        return { status: 403, error: 'origin-mismatch' };
+      }
+    } catch {
+      return { status: 403, error: 'origin-mismatch' };
+    }
+  }
+  return null;
+}
+
+function sendAuthError(res, result) {
+  const payload = { error: result.error || 'auth-error' };
+  if (result.message) payload.message = result.message;
+  if (result.locked) {
+    payload.locked = true;
+    payload.retryAfterSeconds = result.retryAfterSeconds;
+  }
+  sendJsonWithHeaders(res, result.status || 400, payload);
+}
+
+async function handleAuthRoute(req, res, url, clientIp) {
+  const pathname = url.pathname;
+  const method = req.method;
+
+  const csrf = checkAuthCsrf(req);
+  if (csrf) {
+    sendJsonWithHeaders(res, csrf.status, { error: csrf.error });
+    return true;
+  }
+
+  try {
+    if (pathname === '/api/auth/bootstrap-status' && method === 'GET') {
+      const db = await readDb();
+      sendJsonWithHeaders(res, 200, bootstrapStatus(db));
+      return true;
+    }
+
+    if (pathname === '/api/auth/bootstrap' && method === 'POST') {
+      const body = await parseBody(req);
+      const db = await readDb();
+      const result = bootstrapInitialDirector(db, body, { ip: clientIp });
+      if (result.ok) {
+        await writeDb(db);
+        sendJsonWithHeaders(res, result.status || 201, { user: result.user });
+      } else {
+        sendAuthError(res, result);
+      }
+      return true;
+    }
+
+    if (pathname === '/api/auth/login' && method === 'POST') {
+      const body = await parseBody(req);
+      const db = await readDb();
+      const result = loginUser(db, {
+        identifier: body.identifier ?? body.email ?? body.username,
+        password: body.password,
+        portal: body.portal,
+        schoolCode: body.schoolCode,
+        ip: clientIp,
+        userAgent: req.headers['user-agent'],
+      });
+      if (!result.ok) {
+        await writeDb(db);
+        sendAuthError(res, result);
+        return true;
+      }
+      await writeDb(db);
+      const cookie = serializeSessionCookie(result.token, {
+        isSecure: isSecureRequest(req),
+        maxAgeSeconds: 12 * 60 * 60,
+        expires: result.expiresAt,
+      });
+      sendJsonWithHeaders(
+        res,
+        200,
+        { user: result.user, expiresAt: result.expiresAt },
+        { 'Set-Cookie': cookie },
+      );
+      return true;
+    }
+
+    if (pathname === '/api/auth/session' && method === 'GET') {
+      const db = await readDb();
+      const auth = authenticateRequest(db, req);
+      if (!auth) {
+        sendJsonWithHeaders(res, 200, { authenticated: false });
+      } else {
+        sendJsonWithHeaders(res, 200, {
+          authenticated: true,
+          user: auth.user,
+          expiresAt: auth.session.expiresAt,
+        });
+      }
+      return true;
+    }
+
+    if (pathname === '/api/auth/logout' && method === 'POST') {
+      const db = await readDb();
+      const result = logoutSession(db, req, { ip: clientIp, isSecure: isSecureRequest(req) });
+      if (result.revoked) await writeDb(db);
+      sendJsonWithHeaders(
+        res,
+        200,
+        { ok: true },
+        { 'Set-Cookie': result.clearCookie },
+      );
+      return true;
+    }
+
+    if (pathname === '/api/auth/activate' && method === 'POST') {
+      const body = await parseBody(req);
+      const db = await readDb();
+      const result = activateAccount(db, body.token, body.password ?? body.newPassword, {
+        ip: clientIp,
+      });
+      if (result.ok) {
+        await writeDb(db);
+        sendJsonWithHeaders(res, result.status || 200, { user: result.user });
+      } else {
+        sendAuthError(res, result);
+      }
+      return true;
+    }
+
+    if (pathname === '/api/auth/recovery/request' && method === 'POST') {
+      const body = await parseBody(req);
+      const db = await readDb();
+      const local = isLoopbackIp(clientIp);
+      const result = requestPasswordRecovery(
+        db,
+        {
+          identifier: body.identifier ?? body.email,
+          ip: clientIp,
+          isLocalRequest: local,
+        },
+        { ip: clientIp, isLocalRequest: local, nodeEnv: process.env.NODE_ENV },
+      );
+      if (result._changed) await writeDb(db);
+      const payload = { ok: true, message: result.message };
+      if (result.recoveryToken) payload.recoveryToken = result.recoveryToken;
+      sendJsonWithHeaders(res, 200, payload);
+      return true;
+    }
+
+    if (pathname === '/api/auth/recovery/confirm' && method === 'POST') {
+      const body = await parseBody(req);
+      const db = await readDb();
+      const result = confirmPasswordRecovery(db, body.token, body.password ?? body.newPassword, {
+        ip: clientIp,
+      });
+      if (result.ok) {
+        await writeDb(db);
+        sendJsonWithHeaders(res, result.status || 200, { user: result.user });
+      } else {
+        sendAuthError(res, result);
+      }
+      return true;
+    }
+
+    if (pathname.startsWith('/api/auth/')) {
+      sendJsonWithHeaders(res, 404, { error: 'not-found' });
+      return true;
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'auth-error';
+    if (message === 'invalid-json') {
+      sendJsonWithHeaders(res, 400, { error: 'invalid-json' });
+    } else if (message === 'payload-too-large') {
+      sendJsonWithHeaders(res, 413, { error: 'payload-too-large' });
+    } else {
+      console.error('[auth] request failed:', message);
+      sendJsonWithHeaders(res, 500, { error: 'auth-error' });
+    }
+    return true;
+  }
+  return false;
+}
+
 const server = http.createServer(async (req, res) => {
   applySecurityHeaders(res);
   const clientIp = String(req.socket?.remoteAddress || 'unknown');
@@ -432,6 +659,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     sendJson(res, 204, {});
     return;
+  }
+
+  if (url.pathname.startsWith('/api/auth/')) {
+    const handled = await handleAuthRoute(req, res, url, clientIp);
+    if (handled) return;
   }
 
   if (url.pathname === '/api/health' && req.method === 'GET') {
