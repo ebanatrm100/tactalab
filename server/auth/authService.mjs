@@ -8,7 +8,7 @@ import {
   SESSION_COOKIE_NAME,
   verifyPassword,
 } from './crypto.mjs';
-import { defaultLoginRateLimiter } from './rateLimit.mjs';
+import { defaultLoginRateLimiter, clearRateLimitsForIdentifier } from './rateLimit.mjs';
 
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 export const ACTIVATION_TTL_MS = 24 * 60 * 60 * 1000;
@@ -405,6 +405,13 @@ export function initializePortalAccount(db, input = {}, options = {}) {
   };
   addUser(db, user);
   db.portalInitialized[portalKey] = true;
+  clearRateLimitsForIdentifier(email);
+  clearRateLimitsForIdentifier(name);
+  const rateLimiter = options.rateLimiter;
+  if (rateLimiter && typeof rateLimiter.clearRateLimitsForIdentifier === 'function') {
+    rateLimiter.clearRateLimitsForIdentifier(email);
+    rateLimiter.clearRateLimitsForIdentifier(name);
+  }
   recordAudit(db, {
     action: 'AUTH_PORTAL_INITIALIZED',
     actorId: user.id,

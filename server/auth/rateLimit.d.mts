@@ -10,6 +10,7 @@ export interface LoginRateLimiter {
   check(ip: string, identifier: string): RateLimitResult;
   recordFailure(ip: string, identifier: string): RateLimitResult;
   reset(ip: string, identifier: string): void;
+  clearRateLimitsForIdentifier(identifier: string): void;
   cleanup(): void;
   clear(): void;
   size(): number;
@@ -26,3 +27,4 @@ export interface LoginRateLimiterOptions {
 
 export function createLoginRateLimiter(options?: LoginRateLimiterOptions): LoginRateLimiter;
 export const defaultLoginRateLimiter: LoginRateLimiter;
+export function clearRateLimitsForIdentifier(identifier: string): void;

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useApp, useT } from '../state/AppContext';
-import { getPortalRoute } from '../lib/portals';
+import { getPortalRoute, getDefaultWorkspacePath } from '../lib/portals';
 import { PortalAuthLayout } from '../features/auth/PortalAuthLayout';
 import { PORTAL_META, PORTAL_ORDER, validatePortalId } from '../features/auth/portalAuth';
 import { SchoolPortalEntry } from '../features/auth/SchoolPortalEntry';
@@ -25,7 +25,7 @@ export function Login() {
   const portalId = validatePortalId(rawPortal);
 
   if (sessionUser) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={getDefaultWorkspacePath(sessionUser.role)} replace />;
   }
 
   if (!ready) {

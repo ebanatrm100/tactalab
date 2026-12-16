@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp, useT } from '../../state/AppContext';
 import type { PortalId } from '../../lib/portals';
+import { getDefaultWorkspacePath } from '../../lib/portals';
 import { PortalAuthLayout } from './PortalAuthLayout';
 import { canRoleEnterPortal, portalMismatchMessage } from './portalAuth';
 
@@ -79,7 +80,7 @@ export function PortalCredentialForm({
         setError(portalMismatchMessage(portalId));
         return;
       }
-      navigate('/dashboard', { replace: true });
+      navigate(getDefaultWorkspacePath(result.user.role), { replace: true });
     } catch {
       setError('Sign in failed. Please try again.');
     } finally {

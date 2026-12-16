@@ -599,8 +599,7 @@ function sendAuthzError(res, error) {
 }
 
 function isSecureRequest(req) {
-  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
-  return proto === 'https' || Boolean(req.socket?.encrypted);
+  return Boolean(req.socket?.encrypted) || String(req.headers['x-forwarded-proto'] || '').toLowerCase().includes('https');
 }
 
 function isLoopbackIp(ip) {

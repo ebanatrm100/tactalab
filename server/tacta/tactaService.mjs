@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import { AuthorizationError } from '../auth/authorize.mjs';
 import { createProvisionedUser, findUserById, findUserByIdentifier, listUsers } from '../auth/authService.mjs';
 import { hashPassword } from '../auth/crypto.mjs';
+import { clearRateLimitsForIdentifier } from '../auth/rateLimit.mjs';
 
 export const MAX_DEVELOPER_ACCOUNTS = 5;
 
@@ -431,6 +432,7 @@ export function setupDeveloperPassword(db, input = {}, options = {}) {
     return { ok: false, status: 409, error: 'password-already-set', message: 'This developer has already set a password.' };
   }
   const password = input.password ?? input.newPassword ?? input.new_password;
+  const priorEmail = user.email;
   const rawEmail = input.email ?? input.realEmail ?? input.real_email;
   let hashed;
   try {
@@ -462,6 +464,15 @@ export function setupDeveloperPassword(db, input = {}, options = {}) {
   user.passwordAlgorithm = hashed.algorithm;
   user.status = 'active';
   user.updatedAt = now;
+  clearRateLimitsForIdentifier(priorEmail);
+  clearRateLimitsForIdentifier(user.email);
+  clearRateLimitsForIdentifier(user.name);
+  const rateLimiter = options.rateLimiter;
+  if (rateLimiter && typeof rateLimiter.clearRateLimitsForIdentifier === 'function') {
+    rateLimiter.clearRateLimitsForIdentifier(priorEmail);
+    rateLimiter.clearRateLimitsForIdentifier(user.email);
+    rateLimiter.clearRateLimitsForIdentifier(user.name);
+  }
   // ensure auth collections for audit
   if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
   db.auditLogs.push({

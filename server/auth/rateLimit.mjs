@@ -1,4 +1,5 @@
 const DEFAULT_MAX_ATTEMPTS = 5;
+const limiters = new Set();
 const DEFAULT_LOCK_DURATION_MS = 15 * 60 * 1000;
 
 function entryKey(ip, identifier) {
@@ -74,6 +75,15 @@ export function createLoginRateLimiter(options = {}) {
     entries.delete(entryKey(ip, identifier));
   }
 
+  function clearRateLimitsForIdentifier(identifier) {
+    const normalized = String(identifier ?? '').trim().toLowerCase();
+    if (!normalized) return;
+    const suffix = `:${normalized}`;
+    for (const key of [...entries.keys()]) {
+      if (key.endsWith(suffix)) entries.delete(key);
+    }
+  }
+
   function clear() {
     entries.clear();
   }
@@ -83,7 +93,7 @@ export function createLoginRateLimiter(options = {}) {
     return entries.size;
   }
 
-  return {
+  const limiter = {
     check,
     recordFailure,
     reset,
@@ -92,7 +102,18 @@ export function createLoginRateLimiter(options = {}) {
     size,
     maxAttempts,
     lockDurationMs,
+    clearRateLimitsForIdentifier,
   };
+  limiters.add(limiter);
+  return limiter;
 }
 
 export const defaultLoginRateLimiter = createLoginRateLimiter();
+
+export function clearRateLimitsForIdentifier(identifier) {
+  for (const limiter of limiters) {
+    if (limiter && typeof limiter.clearRateLimitsForIdentifier === 'function') {
+      limiter.clearRateLimitsForIdentifier(identifier);
+    }
+  }
+}
