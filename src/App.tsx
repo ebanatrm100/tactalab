@@ -1,25 +1,13 @@
 import type { ReactNode } from 'react';
+import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Shell } from './components/Shell';
 import { Dashboard } from './pages/Dashboard';
-import { Exams } from './pages/Exams';
-import { Licensing } from './pages/Licensing';
-import { Screening } from './pages/Screening';
-import { Cpd } from './pages/Cpd';
-import { Audit } from './pages/Audit';
-import { Toolkit } from './pages/Toolkit';
-import { Devices } from './pages/Devices';
-import { Impact } from './pages/Impact';
-import { LanguagePacks } from './pages/LanguagePacks';
-import { LessonReader } from './pages/LessonReader';
-import { Lessons } from './pages/Lessons';
 import { Login } from './pages/Login';
 import { AccountActivationPage } from './pages/AccountActivationPage';
 import { AccountRecoveryPage } from './pages/AccountRecoveryPage';
 import { ProgressPage } from './pages/Progress';
 import { Settings } from './pages/Settings';
-import { Students } from './pages/Students';
-import { Studio } from './pages/Studio';
 import HomePage from './pages/HomePage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { PortalRouteGuard } from './features/auth/PortalRouteGuard';
@@ -30,6 +18,20 @@ import { ParentWorkspacePage } from './features/portals/parent/ParentWorkspacePa
 import { OrganizationWorkspacePage } from './features/portals/organizations/OrganizationWorkspacePage';
 import { TactaWorkspacePage } from './features/portals/tacta/TactaWorkspacePage';
 import { useApp } from './state/AppContext';
+
+const Studio = lazy(() => import('./pages/Studio').then((m) => ({ default: m.Studio })));
+const LessonReader = lazy(() => import('./pages/LessonReader').then((m) => ({ default: m.LessonReader })));
+const Lessons = lazy(() => import('./pages/Lessons').then((m) => ({ default: m.Lessons })));
+const Students = lazy(() => import('./pages/Students').then((m) => ({ default: m.Students })));
+const Exams = lazy(() => import('./pages/Exams').then((m) => ({ default: m.Exams })));
+const LanguagePacks = lazy(() => import('./pages/LanguagePacks').then((m) => ({ default: m.LanguagePacks })));
+const Licensing = lazy(() => import('./pages/Licensing').then((m) => ({ default: m.Licensing })));
+const Screening = lazy(() => import('./pages/Screening').then((m) => ({ default: m.Screening })));
+const Cpd = lazy(() => import('./pages/Cpd').then((m) => ({ default: m.Cpd })));
+const Audit = lazy(() => import('./pages/Audit').then((m) => ({ default: m.Audit })));
+const Toolkit = lazy(() => import('./pages/Toolkit').then((m) => ({ default: m.Toolkit })));
+const Devices = lazy(() => import('./pages/Devices').then((m) => ({ default: m.Devices })));
+const Impact = lazy(() => import('./pages/Impact').then((m) => ({ default: m.Impact })));
 
 function Booting() {
   return (
@@ -88,7 +90,13 @@ function Protected({ children }: { children: ReactNode }) {
 }
 
 function Guarded({ children }: { children: ReactNode }) {
-  return <PortalRouteGuard>{children}</PortalRouteGuard>;
+  return (
+    <PortalRouteGuard>
+      <Suspense fallback={<div role="status" className="p-6 text-center">Loading workspace…</div>}>
+        {children}
+      </Suspense>
+    </PortalRouteGuard>
+  );
 }
 
 export default function App() {

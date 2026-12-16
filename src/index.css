@@ -880,3 +880,21 @@ html:has(.home-portal) {
   --focus: #1E242B;
   color-scheme: light;
 }
+
+/* Prevent horizontal overflow on narrow / zoomed viewports. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Global reduced-motion guard (WCAG 2.2 / Phase 12). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

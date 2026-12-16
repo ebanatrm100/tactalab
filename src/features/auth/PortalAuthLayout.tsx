@@ -30,6 +30,12 @@ export function PortalAuthLayout({
 
   return (
     <div className="min-h-screen" style={{ background: '#F3F7F7', color: '#203746' }}>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-[#142E40]"
+      >
+        Skip to main content
+      </a>
       <header style={{ background: '#142E40', color: '#FFFFFF' }} className="border-b border-[#D9E3E6]">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 py-4">
           <Link
@@ -49,7 +55,7 @@ export function PortalAuthLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <Link
           to="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold no-underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"

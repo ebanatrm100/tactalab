@@ -183,7 +183,7 @@ export function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-            <a className="skip-link" href="#main">{t('skipToContent')}</a>
+            <a className="skip-link" href="#main-content">{t('skipToContent')}</a>
       {isOfflineSession ? (
         <div role="status" className="border-b px-3 py-2 text-sm font-semibold" style={{ background: 'var(--accent-soft)', borderColor: 'var(--border)' }}>
           Offline Mode: You are viewing cached classroom materials. Reconnect to sync progress and refresh permissions.
@@ -358,7 +358,7 @@ export function Shell() {
       ) : null}
 
       <main
-        id="main"
+        id="main-content"
         ref={mainRef}
         tabIndex={-1}
         className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-5"
