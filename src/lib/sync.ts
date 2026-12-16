@@ -57,6 +57,7 @@ export async function pushOutbox(items: OutboxItem[], deviceId: string): Promise
       method: 'POST',
       headers,
       body,
+      credentials: 'include',
       signal: controller.signal,
     });
     if (!response.ok) {

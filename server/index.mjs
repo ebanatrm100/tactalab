@@ -10,14 +10,27 @@ import {
   bootstrapInitialDirector,
   bootstrapStatus,
   confirmPasswordRecovery,
+  createProvisionedUser,
+  listUsers,
   loginUser,
   logoutSession,
   requestPasswordRecovery,
+  toSafeUser,
 } from './auth/authService.mjs';
+import {
+  AuthorizationError,
+  assertOrganizationAccess,
+  assertSchoolAccess,
+  hasPermission,
+  isSensitiveSyncEntity,
+  validateAndScopeSyncItems,
+} from './auth/authorize.mjs';
 import { serializeSessionCookie } from './auth/crypto.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.TACTALAB_DATA_DIR
+  ? path.resolve(process.env.TACTALAB_DATA_DIR)
+  : path.join(__dirname, 'data');
 const DIST_DIR = path.join(__dirname, '..', 'dist');
 const DB_FILE = path.join(DATA_DIR, 'tactalab-db.json');
 const BACKUP_FILE = path.join(DATA_DIR, 'tactalab-db.json.bak');
@@ -428,7 +441,7 @@ function readRawBody(req) {
 }
 
 function verifySyncAuth(req, raw) {
-  if (!SYNC_TOKEN) return true;
+  if (!SYNC_TOKEN) return false;
   const signature = req.headers['x-sync-signature'];
   if (signature) {
     const expected = crypto.createHmac('sha256', SYNC_TOKEN).update(raw).digest('hex');
@@ -441,6 +454,84 @@ function verifySyncAuth(req, raw) {
     }
   }
   return req.headers['x-sync-token'] === SYNC_TOKEN;
+}
+
+function appendAuditEntry(db, entry) {
+  if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+  const item = {
+    id: randomId('audit'),
+    action: entry.action,
+    actorId: entry.actorId ?? null,
+    actorName: entry.actorName ?? null,
+    role: entry.role ?? null,
+    entityType: entry.entityType ?? 'server',
+    entityId: entry.entityId ?? null,
+    detail: entry.detail ?? null,
+    ip: entry.ip ?? null,
+    portal: entry.portal ?? null,
+    at: Date.now(),
+  };
+  db.auditLogs.push(item);
+  if (db.auditLogs.length > 5000) {
+    db.auditLogs.splice(0, db.auditLogs.length - 5000);
+  }
+  return item;
+}
+
+/**
+ * Authenticates the request, checks a database permission, and appends a
+ * redacted audit entry on every access attempt (allowed or denied).
+ * Sends the 401/403 response itself and returns null on denial.
+ */
+async function guardDatabaseRoute(req, res, { permission, action, clientIp }) {
+  const db = await readDb();
+  const auth = authenticateRequest(db, req);
+  let status = null;
+  let code = null;
+  if (!auth) {
+    status = 401;
+    code = 'unauthenticated';
+  } else if (!hasPermission(auth.user, permission)) {
+    status = 403;
+    code = 'forbidden';
+  }
+  appendAuditEntry(db, {
+    action,
+    actorId: auth?.user?.id ?? null,
+    actorName: auth?.user?.name ?? null,
+    role: auth?.user?.role ?? null,
+    entityType: 'database',
+    entityId: action,
+    detail: status ? `Denied: ${code}` : 'Access granted',
+    ip: clientIp,
+  });
+  try {
+    await writeDb(db);
+  } catch (error) {
+    console.error('[audit] could not persist database access audit:', error instanceof Error ? error.message : error);
+  }
+  if (status) {
+    sendJson(res, status, { ok: false, error: code });
+    return null;
+  }
+  return { db, user: auth.user };
+}
+
+function hasGatewayToken(req, url) {
+  if (!SYNC_TOKEN) return false;
+  const headerToken = String(req.headers['x-sync-token'] || '');
+  const authorization = String(req.headers.authorization || '');
+  const bearer = authorization.toLowerCase().startsWith('bearer ') ? authorization.slice(7).trim() : '';
+  const queryToken = String(url.searchParams.get('token') || '');
+  return headerToken === SYNC_TOKEN || bearer === SYNC_TOKEN || queryToken === SYNC_TOKEN;
+}
+
+function sendAuthzError(res, error) {
+  if (error instanceof AuthorizationError) {
+    sendJson(res, error.status, { ok: false, error: error.code });
+  } else {
+    sendJson(res, 403, { ok: false, error: 'forbidden' });
+  }
 }
 
 function isSecureRequest(req) {
@@ -682,6 +773,143 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === '/api/users/provision' && req.method === 'POST') {
+    const csrf = checkAuthCsrf(req);
+    if (csrf) {
+      sendJson(res, csrf.status, { ok: false, error: csrf.error });
+      return;
+    }
+    const db = await readDb();
+    const auth = authenticateRequest(db, req);
+    if (!auth) {
+      sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+      return;
+    }
+    const actor = auth.user;
+    try {
+      const body = await parseBody(req);
+      const input = {
+        name: body.name,
+        email: body.email,
+        username: body.username,
+        avatar: body.avatar,
+      };
+      const requestedRole = body.role == null ? null : String(body.role);
+      if (hasPermission(actor, 'users:provision_school')) {
+        if (!actor.schoolId) {
+          throw new AuthorizationError(403, 'school-scope-required', 'A school scope is required');
+        }
+        const role = requestedRole ?? 'student';
+        if (!['teacher', 'student', 'parent'].includes(role)) {
+          throw new AuthorizationError(403, 'role-not-allowed', 'Role cannot be provisioned by a school administrator');
+        }
+        if (body.schoolId != null) assertSchoolAccess(actor, body.schoolId);
+        if (body.schoolCode != null) {
+          const expectedCode = actor.schoolCode ?? actor.schoolId;
+          if (
+            String(body.schoolCode) !== String(expectedCode) &&
+            String(body.schoolCode) !== String(actor.schoolId)
+          ) {
+            throw new AuthorizationError(403, 'school-access-denied', 'Cannot provision into another school');
+          }
+        }
+        input.role = role;
+        input.schoolId = actor.schoolId;
+        input.schoolCode = actor.schoolCode ?? actor.schoolId;
+      } else if (hasPermission(actor, 'users:provision_org')) {
+        if (!actor.organizationId) {
+          throw new AuthorizationError(403, 'organization-scope-required', 'An organization scope is required');
+        }
+        const role = requestedRole ?? 'org_member';
+        if (role !== 'org_member') {
+          throw new AuthorizationError(403, 'role-not-allowed', 'Organization administrators can only provision org_member accounts');
+        }
+        if (body.organizationId != null) assertOrganizationAccess(actor, body.organizationId);
+        input.role = role;
+        input.organizationId = actor.organizationId;
+      } else if (hasPermission(actor, 'users:provision_platform')) {
+        const role = requestedRole ?? 'developer';
+        if (!['developer', 'org_admin', 'sneco'].includes(role)) {
+          throw new AuthorizationError(403, 'role-not-allowed', 'Role cannot be provisioned by a platform administrator');
+        }
+        input.role = role;
+        if (body.organizationId != null) input.organizationId = body.organizationId;
+        if (body.schoolId != null) input.schoolId = body.schoolId;
+        if (body.schoolCode != null) input.schoolCode = body.schoolCode;
+      } else {
+        throw new AuthorizationError(403, 'forbidden', 'Role cannot provision users');
+      }
+      if (body.studentId != null) input.studentId = String(body.studentId);
+      if (Array.isArray(body.linkedStudentIds)) input.linkedStudentIds = body.linkedStudentIds.map(String);
+
+      const result = createProvisionedUser(db, input, {
+        actorId: actor.id,
+        actorName: actor.name,
+        ip: clientIp,
+      });
+      if (!result.ok) {
+        sendJson(res, result.status || 400, {
+          ok: false,
+          error: result.error,
+          message: result.message,
+        });
+        return;
+      }
+      appendAuditEntry(db, {
+        action: 'USER_PROVISIONED',
+        actorId: actor.id,
+        actorName: actor.name,
+        role: actor.role,
+        entityType: 'user',
+        entityId: result.user.id,
+        detail: `Provisioned ${result.user.role} account`,
+        ip: clientIp,
+      });
+      await writeDb(db);
+      sendJson(res, result.status || 201, {
+        ok: true,
+        user: result.user,
+        activationToken: result.activationToken,
+        expiresAt: result.expiresAt,
+      });
+    } catch (error) {
+      if (error instanceof AuthorizationError) {
+        sendAuthzError(res, error);
+      } else if (error instanceof Error && error.message === 'invalid-json') {
+        sendJson(res, 400, { ok: false, error: 'invalid-json' });
+      } else if (error instanceof Error && error.message === 'payload-too-large') {
+        sendJson(res, 413, { ok: false, error: 'payload-too-large' });
+      } else {
+        console.error('[users] provisioning failed:', error instanceof Error ? error.message : error);
+        sendJson(res, 500, { ok: false, error: 'provision-failed' });
+      }
+    }
+    return;
+  }
+
+  if (url.pathname === '/api/users/school' && req.method === 'GET') {
+    const db = await readDb();
+    const auth = authenticateRequest(db, req);
+    if (!auth) {
+      sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+      return;
+    }
+    const actor = auth.user;
+    if (actor.role !== 'director' && actor.role !== 'sneco') {
+      sendJson(res, 403, { ok: false, error: 'forbidden' });
+      return;
+    }
+    if (!actor.schoolId) {
+      sendJson(res, 403, { ok: false, error: 'school-scope-required' });
+      return;
+    }
+    const users = listUsers(db)
+      .filter((user) => user && user.schoolId != null && String(user.schoolId) === String(actor.schoolId))
+      .map((user) => toSafeUser(user));
+    sendJson(res, 200, { ok: true, schoolId: actor.schoolId, users });
+    return;
+  }
+
   if (url.pathname === '/api/sync' && req.method === 'POST') {
     let raw = '';
     try {
@@ -690,15 +918,40 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 400, { error: error instanceof Error ? error.message : 'bad-request' });
       return;
     }
-    if (!verifySyncAuth(req, raw)) {
-      sendJson(res, 401, { error: 'invalid-sync-signature' });
+    let body = {};
+    try {
+      body = raw ? JSON.parse(raw) : {};
+    } catch {
+      sendJson(res, 400, { error: 'invalid-json' });
+      return;
+    }
+    const db = await readDb();
+    const auth = authenticateRequest(db, req);
+    // Trusted device sync is allowed only with a valid HMAC/token when
+    // TACTALAB_SYNC_TOKEN is configured.
+    const trustedDevice = verifySyncAuth(req, raw);
+    if (!auth && !trustedDevice) {
+      sendJson(res, 401, { error: 'authentication-required' });
       return;
     }
     try {
-      const body = raw ? JSON.parse(raw) : {};
       const items = Array.isArray(body.items) ? body.items : [];
-      const db = await readDb();
-      for (const item of items) {
+      let scopedItems;
+      if (auth) {
+        scopedItems = validateAndScopeSyncItems(auth.user, items, db);
+      } else {
+        for (const item of items) {
+          if (item && typeof item === 'object' && isSensitiveSyncEntity(item.entity)) {
+            throw new AuthorizationError(
+              403,
+              'sync-collection-forbidden',
+              'Sync writes to server-only collections are forbidden',
+            );
+          }
+        }
+        scopedItems = items;
+      }
+      for (const item of scopedItems) {
         const entity = item?.entity;
         const op = item?.op;
         const payload = item?.payload;
@@ -716,14 +969,24 @@ const server = http.createServer(async (req, res) => {
       }
       db.outbox = [];
       await writeDb(db);
-      sendJson(res, 200, { ok: true, serverTime: Date.now(), accepted: items.length });
+      sendJson(res, 200, { ok: true, serverTime: Date.now(), accepted: scopedItems.length });
     } catch (error) {
-      sendJson(res, 400, { error: error instanceof Error ? error.message : 'bad-request' });
+      if (error instanceof AuthorizationError) {
+        sendAuthzError(res, error);
+      } else {
+        sendJson(res, 400, { error: error instanceof Error ? error.message : 'bad-request' });
+      }
     }
     return;
   }
 
   if (url.pathname === '/api/ussd-sms' && (req.method === 'POST' || req.method === 'GET')) {
+    const db = await readDb();
+    const auth = authenticateRequest(db, req);
+    if (!auth && !hasGatewayToken(req, url)) {
+      sendJson(res, 401, { ok: false, error: 'authentication-required' });
+      return;
+    }
     let body = {};
     if (req.method === 'POST') {
       try {
@@ -749,7 +1012,6 @@ const server = http.createServer(async (req, res) => {
     }
 
     try {
-      const db = await readDb();
       db.ussdSessions = Array.isArray(db.ussdSessions) ? db.ussdSessions : [];
       db.ussdSessions.push({
         id: randomId('ussd'),
@@ -770,8 +1032,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/db/checksum' && req.method === 'GET') {
+    const guard = await guardDatabaseRoute(req, res, {
+      permission: 'db:export',
+      action: 'DB_CHECKSUM_ACCESS',
+      clientIp,
+    });
+    if (!guard) return;
     try {
-      await readDb();
       const sha256 = await fileSha256(DB_FILE);
       const stat = await fs.stat(DB_FILE);
       sendJson(res, 200, { ok: true, sha256, bytes: stat.size, file: path.basename(DB_FILE) });
@@ -782,8 +1049,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/db/export' && req.method === 'GET') {
+    const guard = await guardDatabaseRoute(req, res, {
+      permission: 'db:export',
+      action: 'DB_EXPORT_ACCESS',
+      clientIp,
+    });
+    if (!guard) return;
     try {
-      await readDb();
       const buffer = await fs.readFile(DB_FILE);
       res.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
@@ -800,9 +1072,19 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/db/verify' && req.method === 'POST') {
+    const csrf = checkAuthCsrf(req);
+    if (csrf) {
+      sendJson(res, csrf.status, { error: csrf.error });
+      return;
+    }
+    const guard = await guardDatabaseRoute(req, res, {
+      permission: 'db:export',
+      action: 'DB_VERIFY_ACCESS',
+      clientIp,
+    });
+    if (!guard) return;
     try {
       const body = await parseBody(req);
-      await readDb();
       const current = await fileSha256(DB_FILE);
       const provided = String(body.sha256 || '').trim().toLowerCase();
       sendJson(res, 200, {
@@ -818,6 +1100,12 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/db/backup' && req.method === 'GET') {
+    const guard = await guardDatabaseRoute(req, res, {
+      permission: 'db:backup',
+      action: 'DB_BACKUP_ACCESS',
+      clientIp,
+    });
+    if (!guard) return;
     let backupPath = BACKUP_FILE;
     try {
       await fs.access(BACKUP_FILE);

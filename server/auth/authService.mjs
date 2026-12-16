@@ -136,6 +136,10 @@ export function toSafeUser(user) {
   };
   if (user.studentId) safe.studentId = user.studentId;
   if (Array.isArray(user.childIds)) safe.childIds = [...user.childIds];
+  if (Array.isArray(user.linkedStudentIds)) safe.linkedStudentIds = [...user.linkedStudentIds];
+  if (user.platformAdmin === true) safe.platformAdmin = true;
+  if (user.isPlatformAdmin === true) safe.isPlatformAdmin = true;
+  if (Array.isArray(user.capabilities)) safe.capabilities = [...user.capabilities];
   return safe;
 }
 
