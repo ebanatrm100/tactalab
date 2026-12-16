@@ -19,6 +19,8 @@ import { Settings } from './pages/Settings';
 import { Students } from './pages/Students';
 import { Studio } from './pages/Studio';
 import HomePage from './pages/HomePage';
+import { UnauthorizedPage } from './pages/UnauthorizedPage';
+import { PortalRouteGuard } from './features/auth/PortalRouteGuard';
 import { useApp } from './state/AppContext';
 
 function Booting() {
@@ -77,11 +79,21 @@ function Protected({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+function Guarded({ children }: { children: ReactNode }) {
+  return <PortalRouteGuard>{children}</PortalRouteGuard>;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<PublicRoute><HomePage /></PublicRoute>} />
       <Route path="/login" element={<Login />} />
+      <Route path="/portal/school" element={<Login />} />
+      <Route path="/portal/student" element={<Login />} />
+      <Route path="/portal/organization" element={<Login />} />
+      <Route path="/portal/tacta" element={<Login />} />
+      <Route path="/portal/parent" element={<Login />} />
+      <Route path="/portal/:portalId" element={<Login />} />
       <Route
         element={
           <Protected>
@@ -89,22 +101,24 @@ export default function App() {
           </Protected>
         }
       >
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/lessons" element={<Lessons />} />
-        <Route path="/lesson/:lessonId" element={<LessonReader />} />
-        <Route path="/studio" element={<Studio />} />
-        <Route path="/students" element={<Students />} />
-        <Route path="/progress" element={<ProgressPage />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/exams" element={<Exams />} />
-        <Route path="/language-packs" element={<LanguagePacks />} />
-        <Route path="/licensing" element={<Licensing />} />
-        <Route path="/screening" element={<Screening />} />
-        <Route path="/cpd" element={<Cpd />} />
-        <Route path="/audit" element={<Audit />} />
-        <Route path="/toolkit" element={<Toolkit />} />
-        <Route path="/devices" element={<Devices />} />
-        <Route path="/impact" element={<Impact />} />
+        <Route path="/" element={<Guarded><Dashboard /></Guarded>} />
+        <Route path="/dashboard" element={<Guarded><Dashboard /></Guarded>} />
+        <Route path="/lessons" element={<Guarded><Lessons /></Guarded>} />
+        <Route path="/lesson/:lessonId" element={<Guarded><LessonReader /></Guarded>} />
+        <Route path="/studio" element={<Guarded><Studio /></Guarded>} />
+        <Route path="/students" element={<Guarded><Students /></Guarded>} />
+        <Route path="/progress" element={<Guarded><ProgressPage /></Guarded>} />
+        <Route path="/settings" element={<Guarded><Settings /></Guarded>} />
+        <Route path="/exams" element={<Guarded><Exams /></Guarded>} />
+        <Route path="/language-packs" element={<Guarded><LanguagePacks /></Guarded>} />
+        <Route path="/licensing" element={<Guarded><Licensing /></Guarded>} />
+        <Route path="/screening" element={<Guarded><Screening /></Guarded>} />
+        <Route path="/cpd" element={<Guarded><Cpd /></Guarded>} />
+        <Route path="/audit" element={<Guarded><Audit /></Guarded>} />
+        <Route path="/toolkit" element={<Guarded><Toolkit /></Guarded>} />
+        <Route path="/devices" element={<Guarded><Devices /></Guarded>} />
+        <Route path="/impact" element={<Guarded><Impact /></Guarded>} />
+        <Route path="/unauthorized" element={<Guarded><UnauthorizedPage /></Guarded>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

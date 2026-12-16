@@ -32,11 +32,11 @@ describe('portal metadata', () => {
 
   it('routes each portal to its login target', () => {
     expect(PORTALS.map((portal) => portal.href)).toEqual([
-      '/login?portal=school',
-      '/login?portal=student',
-      '/login?portal=organization',
-      '/login?portal=tacta',
-      '/login?portal=parent',
+      '/portal/school',
+      '/portal/student',
+      '/portal/organization',
+      '/portal/tacta',
+      '/portal/parent',
     ]);
   });
 

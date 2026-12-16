@@ -211,6 +211,10 @@ const dict: Dict = {
   roleStudent: { en: 'Student', rw: 'Umunyeshuri' },
   roleParent: { en: 'Parent / Guardian', rw: 'Umubyeyi' },
   roleSNECO: { en: 'SNECO / Admin', rw: 'Umuyobozi w\'ishuri (SNECO)' },
+  roleDirector: { en: 'Director', rw: 'Umuyobozi' },
+  roleOrgAdmin: { en: 'Organization admin', rw: 'Umuyobozi w\'umuryango' },
+  roleOrgMember: { en: 'Organization member', rw: 'Umunyamuryango' },
+  roleDeveloper: { en: 'Developer', rw: 'Umwubatsi wa porogaramu' },
   welcomeTeacher: { en: 'Welcome back', rw: 'Murakaza neza' },
   teacherIntro: {
     en: 'One lesson, four accessible views. Everything is saved on this device and syncs when the internet returns.',

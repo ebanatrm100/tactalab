@@ -6,7 +6,7 @@ export const PORTALS: Portal[] = [
     title: 'SCHOOL',
     description: 'Teachers and Directors',
     action: 'Enter School Portal',
-    href: '/login?portal=school',
+    href: '/portal/school',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
         <path d="M3 21h18" />
@@ -22,7 +22,7 @@ export const PORTALS: Portal[] = [
     title: 'STUDENT',
     description: 'Learner workspace',
     action: 'Enter Student Portal',
-    href: '/login?portal=student',
+    href: '/portal/student',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
         <path d="M12 14a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
@@ -37,7 +37,7 @@ export const PORTALS: Portal[] = [
     title: 'EDUCATION ORGANIZATIONS',
     description: 'Authorized institutions and education partners',
     action: 'Enter Organization Portal',
-    href: '/login?portal=organization',
+    href: '/portal/organization',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
         <rect x="3" y="7" width="18" height="13" rx="2" />
@@ -53,7 +53,7 @@ export const PORTALS: Portal[] = [
     title: 'TACTA',
     description: 'Authorized TACTALAB developers',
     action: 'Enter Developer Portal',
-    href: '/login?portal=tacta',
+    href: '/portal/tacta',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
         <polyline points="16 18 22 12 16 6" />
@@ -68,7 +68,7 @@ export const PORTALS: Portal[] = [
     title: 'PARENTS & CAREGIVERS',
     description: "Support your child's learning journey",
     action: 'Enter Family Portal',
-    href: '/login?portal=parent',
+    href: '/portal/parent',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />

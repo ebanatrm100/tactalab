@@ -4,16 +4,22 @@ import { MODE_META } from '../data/modes';
 import { onCommand, sendCommand } from '../lib/bus';
 import { tts } from '../lib/speech';
 import { useApp, useT } from '../state/AppContext';
+import { canRoleAccessRoute } from '../lib/portals';
+import type { Role } from '../types';
 import { A11yPanel } from './A11yPanel';
 import { EmergencySos } from './EmergencySos';
 import { Modal, ReadingRuler } from './ui';
 
-const ROLE_KEY = {
+const ROLE_KEY: Record<Role, string> = {
   teacher: 'roleTeacher',
+  director: 'roleDirector',
   student: 'roleStudent',
+  org_admin: 'roleOrgAdmin',
+  org_member: 'roleOrgMember',
+  developer: 'roleDeveloper',
   parent: 'roleParent',
   sneco: 'roleSNECO',
-} as const;
+};
 
 export function Shell() {
   const {
@@ -52,29 +58,26 @@ export function Shell() {
   const mainRef = useRef<HTMLElement>(null);
 
   const nav = useMemo(() => {
-    const items: { to: string; label: string; icon: string; end?: boolean }[] = [
+    const role = effectiveRole ?? sessionUser?.role ?? null;
+    const candidates: { to: string; label: string; icon: string; end?: boolean }[] = [
       { to: '/', label: t('dashboard'), icon: '🏠', end: true },
       { to: '/lessons', label: t('lessons'), icon: '📚' },
+      { to: '/toolkit', label: t('toolkit'), icon: '🎒' },
+      { to: '/studio', label: t('studio'), icon: '✍🏾' },
+      { to: '/students', label: t('students'), icon: '👥' },
+      { to: '/exams', label: t('examGenerator'), icon: '📝' },
+      { to: '/language-packs', label: t('languagePackStudio'), icon: '🎙' },
+      { to: '/devices', label: t('devices'), icon: '🛠️' },
+      { to: '/impact', label: t('impact'), icon: '🌍' },
+      { to: '/licensing', label: t('licensing'), icon: '🏢' },
+      { to: '/screening', label: t('screening'), icon: '🩺' },
+      { to: '/cpd', label: t('cpd'), icon: '🎓' },
+      { to: '/audit', label: t('audit'), icon: '🏗️' },
+      { to: '/progress', label: t('progress'), icon: '📈' },
+      { to: '/settings', label: t('settings'), icon: '⚙️' },
     ];
-    if (effectiveRole === 'student') {
-      items.push({ to: '/toolkit', label: t('toolkit'), icon: '🎒' });
-    }
-    if (effectiveRole === 'teacher' || effectiveRole === 'sneco') {
-      items.push({ to: '/studio', label: t('studio'), icon: '✍🏾' });
-      items.push({ to: '/students', label: t('students'), icon: '👥' });
-      items.push({ to: '/exams', label: t('examGenerator'), icon: '📝' });
-      items.push({ to: '/language-packs', label: t('languagePackStudio'), icon: '🎙' });
-      items.push({ to: '/devices', label: t('devices'), icon: '🛠️' });
-      items.push({ to: '/impact', label: t('impact'), icon: '🌍' });
-      items.push({ to: '/licensing', label: t('licensing'), icon: '🏢' });
-      items.push({ to: '/screening', label: t('screening'), icon: '🩺' });
-      items.push({ to: '/cpd', label: t('cpd'), icon: '🎓' });
-      items.push({ to: '/audit', label: t('audit'), icon: '🏗️' });
-    }
-    items.push({ to: '/progress', label: t('progress'), icon: '📈' });
-    items.push({ to: '/settings', label: t('settings'), icon: '⚙️' });
-    return items;
-  }, [effectiveRole, t]);
+    return candidates.filter((item) => (role ? canRoleAccessRoute(role, item.to) : false));
+  }, [effectiveRole, sessionUser?.role, t]);
 
   useEffect(() => {
     const latest = toasts[toasts.length - 1];

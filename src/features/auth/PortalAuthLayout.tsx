@@ -1,0 +1,102 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { BrandLogo } from '../../components/home/BrandLogo';
+import type { PortalId } from '../../lib/portals';
+import { PORTAL_META } from './portalAuth';
+
+interface PortalAuthLayoutProps {
+  portalId?: PortalId;
+  badge?: string;
+  title?: string;
+  subtitle?: string;
+  error?: string;
+  status?: string;
+  children: ReactNode;
+}
+
+export function PortalAuthLayout({
+  portalId,
+  badge,
+  title,
+  subtitle,
+  error,
+  status,
+  children,
+}: PortalAuthLayoutProps) {
+  const meta = portalId ? PORTAL_META[portalId] : null;
+  const displayBadge = badge ?? meta?.badge ?? 'TACTALAB';
+  const displayTitle = title ?? meta?.title ?? 'TACTALAB';
+  const displaySubtitle = subtitle ?? meta?.subtitle ?? '';
+
+  return (
+    <div className="min-h-screen" style={{ background: '#F3F7F7', color: '#203746' }}>
+      <header style={{ background: '#142E40', color: '#FFFFFF' }} className="border-b border-[#D9E3E6]">
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 py-4">
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 rounded-lg no-underline text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+            aria-label="TACTALAB — back to portal selection"
+          >
+            <BrandLogo variant="invert" className="h-10 w-10" textClassName="text-xl" />
+            <span className="sr-only">TACTALAB</span>
+          </Link>
+          <span
+            className="ml-auto inline-flex min-h-9 items-center rounded-full px-3 text-xs font-black tracking-[0.14em]"
+            style={{ background: '#0D8278', color: '#FFFFFF' }}
+          >
+            {displayBadge}
+          </span>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold no-underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+          style={{ color: '#0D8278' }}
+        >
+          ← Back to Portal Selection
+        </Link>
+
+        <section
+          className="mt-4 rounded-2xl border p-6 sm:p-8"
+          style={{ background: '#FFFFFF', borderColor: '#D9E3E6' }}
+        >
+          <h1 className="text-2xl font-black sm:text-3xl" style={{ color: '#142E40' }}>
+            {displayTitle}
+          </h1>
+          {displaySubtitle ? (
+            <p className="mt-2 text-sm sm:text-base" style={{ color: '#536773' }}>
+              {displaySubtitle}
+            </p>
+          ) : null}
+
+          <div
+            id="portal-auth-error"
+            role="alert"
+            aria-live="assertive"
+            className={
+              error
+                ? 'mt-4 rounded-xl border px-4 py-3 text-sm font-semibold'
+                : 'sr-only'
+            }
+            style={error ? { borderColor: '#D9E3E6', background: '#F3F7F7', color: '#142E40' } : undefined}
+          >
+            {error}
+          </div>
+
+          <div
+            role="status"
+            aria-live="polite"
+            className={status ? 'mt-4 rounded-xl border px-4 py-3 text-sm' : 'sr-only'}
+            style={status ? { borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' } : undefined}
+          >
+            {status}
+          </div>
+
+          <div className="mt-6">{children}</div>
+        </section>
+      </main>
+    </div>
+  );
+}
