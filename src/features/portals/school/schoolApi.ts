@@ -1,0 +1,147 @@
+export interface SchoolClass {
+  id: string;
+  schoolId: string;
+  name: string;
+  gradeLevel: string;
+  academicYear: string;
+  subjects: string[];
+  assignedTeacherIds: string[];
+  createdAt?: number | null;
+  updatedAt?: number | null;
+}
+
+export interface SchoolCounts {
+  teachers: number;
+  students: number;
+  classes: number;
+  lessons: number;
+  accessibleFormats: number;
+}
+
+export interface SchoolOverview {
+  ok: true;
+  schoolId: string;
+  counts: SchoolCounts;
+  classes: SchoolClass[];
+}
+
+export interface SchoolUser {
+  id: string;
+  name: string;
+  email: string;
+  username?: string | null;
+  role: string;
+  status: string;
+  schoolId: string | null;
+  linkedStudentIds?: string[];
+  assignedClassIds?: string[];
+  assignedSubjects?: string[];
+}
+
+export interface ProvisionUserInput {
+  name: string;
+  email: string;
+  role: 'teacher' | 'student' | 'parent';
+  gradeLevel?: string;
+  classId?: string;
+  linkedStudentIds?: string[];
+}
+
+export interface ProvisionUserResult {
+  ok: true;
+  user: SchoolUser;
+  activationToken: string;
+  expiresAt: string;
+}
+
+export interface ClassInput {
+  id?: string;
+  name: string;
+  gradeLevel: string;
+  academicYear: string;
+  subjects?: string[];
+  assignedTeacherIds?: string[];
+}
+
+export interface AssignTeacherInput {
+  classId: string;
+  teacherId: string;
+  subjects?: string[];
+}
+
+interface ApiFailure {
+  ok?: false;
+  error?: string;
+  message?: string;
+}
+
+export class SchoolApiError extends Error {
+  status: number;
+  code: string;
+
+  constructor(status: number, code: string, message?: string) {
+    super(message || code || 'school-api-error');
+    this.name = 'SchoolApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function requestJson<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  const response = await fetch(path, {
+    method: options.method ?? 'GET',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  let data: unknown = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) {
+    const failure = (data ?? {}) as ApiFailure;
+    throw new SchoolApiError(
+      response.status,
+      failure.error || 'request-failed',
+      failure.message || failure.error || `Request failed (${response.status})`,
+    );
+  }
+  return data as T;
+}
+
+export function fetchSchoolOverview(): Promise<SchoolOverview> {
+  return requestJson<SchoolOverview>('/api/school/overview');
+}
+
+export function fetchSchoolClasses(): Promise<{ ok: true; schoolId: string; classes: SchoolClass[] }> {
+  return requestJson('/api/school/classes');
+}
+
+export function saveSchoolClass(input: ClassInput): Promise<{ ok: true; class: SchoolClass }> {
+  return requestJson('/api/school/classes', { method: 'POST', body: input });
+}
+
+export function assignSchoolTeacher(input: AssignTeacherInput): Promise<{
+  ok: true;
+  class: SchoolClass;
+  teacher: SchoolUser;
+}> {
+  return requestJson('/api/school/assign-teacher', { method: 'POST', body: input });
+}
+
+export function updateSchoolUserStatus(
+  userId: string,
+  status: 'active' | 'suspended',
+): Promise<{ ok: true; user: SchoolUser }> {
+  return requestJson('/api/school/user-status', { method: 'POST', body: { userId, status } });
+}
+
+export function fetchSchoolUsers(): Promise<{ ok: true; schoolId: string; users: SchoolUser[] }> {
+  return requestJson('/api/users/school');
+}
+
+export function provisionSchoolUser(input: ProvisionUserInput): Promise<ProvisionUserResult> {
+  return requestJson<ProvisionUserResult>('/api/users/provision', { method: 'POST', body: input });
+}

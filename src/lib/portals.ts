@@ -145,6 +145,14 @@ export function canRoleAccessRoute(role: Role, pathname: string): boolean {
     return SCHOOL_STAFF_ROLES.has(role);
   }
 
+  // School portal sub-workspaces have stricter role rules than the portal base.
+  if (isPathOrChild(route, '/portal/school/admin')) {
+    return role === 'director' || role === 'sneco';
+  }
+  if (isPathOrChild(route, '/portal/school/classes')) {
+    return SCHOOL_STAFF_ROLES.has(role);
+  }
+
   for (const portalId of PORTAL_IDS) {
     if (isPathOrChild(route, `/portal/${portalId}`)) {
       return PORTAL_ROLES[portalId].has(role);
@@ -164,6 +172,14 @@ export const ROUTE_PERMISSION_MATRIX: ReadonlyArray<{
   { role: 'teacher', pathname: '/audit', allowed: true },
   { role: 'teacher', pathname: '/toolkit', allowed: true },
   { role: 'teacher', pathname: '/portal/school/classes', allowed: true },
+  { role: 'teacher', pathname: '/portal/school/admin', allowed: false },
+  { role: 'director', pathname: '/portal/school/admin', allowed: true },
+  { role: 'sneco', pathname: '/portal/school/admin', allowed: true },
+  { role: 'student', pathname: '/portal/school/admin', allowed: false },
+  { role: 'org_admin', pathname: '/portal/school/admin', allowed: false },
+  { role: 'org_member', pathname: '/portal/school/admin', allowed: false },
+  { role: 'parent', pathname: '/portal/school/admin', allowed: false },
+  { role: 'developer', pathname: '/portal/school/admin', allowed: false },
   { role: 'teacher', pathname: '/portal/student', allowed: false },
   { role: 'director', pathname: '/licensing', allowed: true },
   { role: 'director', pathname: '/screening', allowed: true },

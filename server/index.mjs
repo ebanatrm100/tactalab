@@ -26,6 +26,13 @@ import {
   validateAndScopeSyncItems,
 } from './auth/authorize.mjs';
 import { serializeSessionCookie } from './auth/crypto.mjs';
+import {
+  assignTeacherToClass,
+  getSchoolOverview,
+  listSchoolClasses,
+  updateSchoolUserStatus,
+  upsertSchoolClass,
+} from './school/schoolService.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.TACTALAB_DATA_DIR
@@ -60,6 +67,7 @@ const DEFAULT_DB = {
   ussdSessions: [],
   auditLogs: [],
   feedback: [],
+  schoolClasses: [],
 };
 
 const ENTITY_MAP = {
@@ -747,6 +755,127 @@ async function handleAuthRoute(req, res, url, clientIp) {
   return false;
 }
 
+async function handleSchoolRoute(req, res, url, clientIp) {
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+  const isSchoolPath =
+    pathname === '/api/school/overview' ||
+    pathname === '/api/school/classes' ||
+    pathname === '/api/school/assign-teacher' ||
+    pathname === '/api/school/user-status';
+  if (!isSchoolPath) return false;
+
+  const needsCsrf = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+  if (needsCsrf) {
+    const csrf = checkAuthCsrf(req);
+    if (csrf) {
+      sendJson(res, csrf.status, { ok: false, error: csrf.error });
+      return true;
+    }
+  }
+
+  const db = await readDb();
+  const auth = authenticateRequest(db, req);
+  if (!auth) {
+    sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+    return true;
+  }
+  const actor = auth.user;
+
+  const sendResult = async (result, audit) => {
+    if (!result.ok) {
+      sendJson(res, result.status || 400, {
+        ok: false,
+        error: result.error,
+        message: result.message,
+      });
+      return;
+    }
+    if (audit) {
+      appendAuditEntry(db, {
+        action: audit.action,
+        actorId: actor.id,
+        actorName: actor.name,
+        role: actor.role,
+        entityType: audit.entityType,
+        entityId: audit.entityId,
+        detail: audit.detail,
+        ip: clientIp,
+      });
+      await writeDb(db);
+    }
+    sendJson(res, audit?.status || 200, { ...result, ok: true });
+  };
+
+  try {
+    if (pathname === '/api/school/overview' && method === 'GET') {
+      const result = getSchoolOverview(db, actor);
+      sendJson(res, 200, result);
+      return true;
+    }
+
+    if (pathname === '/api/school/classes' && method === 'GET') {
+      const result = listSchoolClasses(db, actor);
+      sendJson(res, 200, result);
+      return true;
+    }
+
+    if (pathname === '/api/school/classes' && method === 'POST') {
+      const body = await parseBody(req);
+      const result = upsertSchoolClass(db, actor, body);
+      await sendResult(result, result.ok ? {
+        action: 'SCHOOL_CLASS_UPDATED',
+        entityType: 'schoolClass',
+        entityId: result.class.id,
+        detail: `${result.created ? 'Created' : 'Updated'} class ${result.class.name}`,
+        status: result.created ? 201 : 200,
+      } : null);
+      return true;
+    }
+
+    if (pathname === '/api/school/assign-teacher' && method === 'POST') {
+      const body = await parseBody(req);
+      const result = assignTeacherToClass(db, actor, body);
+      await sendResult(result, result.ok ? {
+        action: 'SCHOOL_TEACHER_ASSIGNED',
+        entityType: 'schoolClass',
+        entityId: result.class.id,
+        detail: `Assigned teacher ${result.teacher.name} to ${result.class.name}`,
+        status: 200,
+      } : null);
+      return true;
+    }
+
+    if (pathname === '/api/school/user-status' && method === 'POST') {
+      const body = await parseBody(req);
+      const result = updateSchoolUserStatus(db, actor, body);
+      await sendResult(result, result.ok ? {
+        action: 'SCHOOL_USER_STATUS_UPDATED',
+        entityType: 'user',
+        entityId: result.user.id,
+        detail: `Set account status to ${result.user.status}`,
+        status: 200,
+      } : null);
+      return true;
+    }
+
+    sendJson(res, 404, { ok: false, error: 'not-found' });
+    return true;
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      sendAuthzError(res, error);
+    } else if (error instanceof Error && error.message === 'invalid-json') {
+      sendJson(res, 400, { ok: false, error: 'invalid-json' });
+    } else if (error instanceof Error && error.message === 'payload-too-large') {
+      sendJson(res, 413, { ok: false, error: 'payload-too-large' });
+    } else {
+      console.error('[school] request failed:', error instanceof Error ? error.message : error);
+      sendJson(res, 500, { ok: false, error: 'school-request-failed' });
+    }
+    return true;
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   applySecurityHeaders(res);
   const clientIp = String(req.socket?.remoteAddress || 'unknown');
@@ -771,6 +900,11 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/health' && req.method === 'GET') {
     sendJson(res, 200, { ok: true, service: 'tactalab-sync', time: Date.now() });
     return;
+  }
+
+  if (url.pathname.startsWith('/api/school/')) {
+    const handled = await handleSchoolRoute(req, res, url, clientIp);
+    if (handled) return;
   }
 
   if (url.pathname === '/api/users/provision' && req.method === 'POST') {

@@ -59,8 +59,15 @@ export function Shell() {
 
   const nav = useMemo(() => {
     const role = effectiveRole ?? sessionUser?.role ?? null;
-    const candidates: { to: string; label: string; icon: string; end?: boolean }[] = [
+    const candidates: { to: string; label: string; icon: string; end?: boolean; roles?: Role[] }[] = [
       { to: '/', label: t('dashboard'), icon: '🏠', end: true },
+      {
+        to: '/portal/school/admin',
+        label: 'School Administration',
+        icon: '🏫',
+        roles: ['director', 'sneco'],
+      },
+      { to: '/portal/school/classes', label: 'My Classes', icon: '🎓', roles: ['teacher'] },
       { to: '/lessons', label: t('lessons'), icon: '📚' },
       { to: '/toolkit', label: t('toolkit'), icon: '🎒' },
       { to: '/studio', label: t('studio'), icon: '✍🏾' },
@@ -76,7 +83,12 @@ export function Shell() {
       { to: '/progress', label: t('progress'), icon: '📈' },
       { to: '/settings', label: t('settings'), icon: '⚙️' },
     ];
-    return candidates.filter((item) => (role ? canRoleAccessRoute(role, item.to) : false));
+    return candidates.filter(
+      (item) =>
+        role != null &&
+        canRoleAccessRoute(role, item.to) &&
+        (!item.roles || item.roles.includes(role)),
+    );
   }, [effectiveRole, sessionUser?.role, t]);
 
   useEffect(() => {

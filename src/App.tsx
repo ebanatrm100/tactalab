@@ -23,6 +23,8 @@ import { Studio } from './pages/Studio';
 import HomePage from './pages/HomePage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { PortalRouteGuard } from './features/auth/PortalRouteGuard';
+import { SchoolAdministrationPage } from './features/portals/school/SchoolAdministrationPage';
+import { TeacherClassWorkspace } from './features/portals/school/TeacherClassWorkspace';
 import { useApp } from './state/AppContext';
 
 function Booting() {
@@ -123,6 +125,8 @@ export default function App() {
         <Route path="/devices" element={<Guarded><Devices /></Guarded>} />
         <Route path="/impact" element={<Guarded><Impact /></Guarded>} />
         <Route path="/unauthorized" element={<Guarded><UnauthorizedPage /></Guarded>} />
+        <Route path="/portal/school/admin" element={<Guarded><SchoolAdministrationPage /></Guarded>} />
+        <Route path="/portal/school/classes" element={<Guarded><TeacherClassWorkspace /></Guarded>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

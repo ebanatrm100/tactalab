@@ -4,6 +4,7 @@ import { UssdSimulator } from '../components/UssdSimulator';
 import { FullStateSnapshotPanel } from '../components/FullStateSnapshotPanel';
 import { MinEducReportPanel } from '../components/MinEducReportPanel';
 import { useApp, useT } from '../state/AppContext';
+import { TeacherClassWorkspace } from '../features/portals/school/TeacherClassWorkspace';
 
 export function Dashboard() {
   const { sessionUser, effectiveRole, activeStudent, lessonsForUser, students, progress, accessibleStudents, grantParentalConsent } =
@@ -166,6 +167,36 @@ export function Dashboard() {
           {t('teacherIntro')}
         </p>
       </section>
+
+      {effectiveRole === 'director' ? (
+        <section className="card space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="section-title">School Administration</h2>
+              <p className="hint">Provision accounts, manage classes and assign teachers for your school.</p>
+            </div>
+            <Link to="/portal/school/admin" className="btn btn-primary">
+              Open School Administration
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/audit" className="btn btn-secondary">
+              Audit report
+            </Link>
+            <Link to="/licensing" className="btn btn-secondary">
+              Licensing report
+            </Link>
+            <Link to="/students" className="btn btn-secondary">
+              Student roster
+            </Link>
+            <Link to="/studio" className="btn btn-secondary">
+              Lesson Studio
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
+      {effectiveRole === 'teacher' ? <TeacherClassWorkspace /> : null}
 
       <section className="grid gap-3 sm:grid-cols-3">
         <div className="card">

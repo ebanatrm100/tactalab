@@ -49,6 +49,7 @@ export interface User {
   passwordHash: string;
   salt: string;
   studentId?: string;
+  schoolId?: string | null;
   childIds?: string[];
   avatar: string;
   location?: LocationHierarchy;
