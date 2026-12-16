@@ -52,7 +52,7 @@ export function HomePage() {
       <main id="main-content" tabIndex={-1}>
         <HeroSection t={t} />
 
-        <section id="portals" className="bg-bg-soft px-4 py-12 sm:px-6">
+        <section id="portals" className="tactalab-canvas bg-bg-soft px-4 py-12 sm:px-6">
           <div className="mx-auto w-full max-w-6xl">
             <div className="max-w-2xl">
               <p className="text-sm font-black uppercase tracking-[0.18em] text-teal">

@@ -898,3 +898,58 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Phase 20 tactile canvas                                            */
+/* ------------------------------------------------------------------ */
+.tactalab-canvas {
+  position: relative;
+  background-color: #F3F7F7;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(13, 130, 120, 0.07), transparent 42%),
+    radial-gradient(circle at 88% 85%, rgba(20, 46, 64, 0.06), transparent 45%);
+  overflow: hidden;
+}
+
+.tactalab-canvas::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(20, 46, 64, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+  z-index: 0;
+}
+
+.tactalab-canvas > * {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-reading-theme='low-vision-dark'] .tactalab-canvas,
+:root[data-reading-theme='low-vision-dark'] .tactalab-canvas::before {
+  background: #000000 !important;
+  background-image: none !important;
+  content: none !important;
+}
+
+:root[data-reading-theme='low-vision-light'] .tactalab-canvas,
+:root[data-reading-theme='low-vision-light'] .tactalab-canvas::before {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  content: none !important;
+}
+
+:root[data-contrast='yellow-black'] .tactalab-canvas,
+:root[data-contrast='white-black'] .tactalab-canvas,
+:root[data-contrast='black-white'] .tactalab-canvas {
+  background: var(--bg) !important;
+  background-image: none !important;
+}
+
+:root[data-contrast='yellow-black'] .tactalab-canvas::before,
+:root[data-contrast='white-black'] .tactalab-canvas::before,
+:root[data-contrast='black-white'] .tactalab-canvas::before {
+  content: none !important;
+  background: none !important;
+}

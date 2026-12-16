@@ -239,7 +239,7 @@ const dict: Dict = {
   portals: { en: 'Portals', rw: 'Amashuri' },
   choosePortalTitle: { en: 'Five portals, one mission', rw: 'Amashuri make, uruhare rumwe' },
   choosePortalHint: {
-    en: 'Pick the portal that matches your role. Every portal opens the same sign-in screen for now.',
+    en: 'Select your role to enter your dedicated, secure TACTALAB workspace.',
     rw: 'Hitamo akazi kuhitamo umukoresha. Uko kuba uhora inyandiko yinjira mu gihe ubundi.',
   },
   accessibilityStatementTitle: { en: 'Accessibility commitment', rw: 'Ibyemezo ry\'uburyo bwo kubona' },

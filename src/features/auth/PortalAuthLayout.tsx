@@ -27,15 +27,15 @@ export function PortalAuthLayout({
   const accentSet = portalId ? PORTAL_ACCENTS[portalId] : null;
   const accent = accentSet?.accent ?? '#0D8278';
   const iconInk = accentSet?.iconInk ?? '#0D8278';
-  const badgeBackground = portalId === 'parent' ? '#FDF6EA' : accent;
-  const badgeColor = portalId === 'parent' ? '#8C5319' : '#FFFFFF';
+  const badgeBackground = accentSet?.iconTint ?? '#E6F5F3';
+  const badgeColor = accentSet?.iconInk ?? accent;
   const backLinkColor = portalId === 'parent' ? '#8C5319' : accent;
   const displayBadge = badge ?? meta?.badge ?? 'TACTALAB';
   const displayTitle = title ?? meta?.title ?? 'TACTALAB';
   const displaySubtitle = subtitle ?? meta?.subtitle ?? '';
 
   return (
-    <div className="min-h-screen" style={{ background: '#F3F7F7', color: '#203746' }}>
+    <div className="tactalab-canvas min-h-screen" style={{ background: '#F3F7F7', color: '#203746' }}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-[#142E40]"
@@ -71,8 +71,8 @@ export function PortalAuthLayout({
         </Link>
 
         <section
-          className="mt-4 rounded-2xl border p-6 sm:p-8"
-          style={{ background: '#FFFFFF', borderColor: '#D9E3E6', borderTop: `4px solid ${accent}` }}
+          className="mt-4 rounded-2xl border bg-white p-6 shadow-xl sm:p-8"
+          style={{ background: '#FFFFFF', borderColor: '#D9E3E6', borderTop: `6px solid ${accent}` }}
         >
           <h1 className="text-2xl font-black sm:text-3xl" style={{ color: '#142E40' }}>
             {displayTitle}

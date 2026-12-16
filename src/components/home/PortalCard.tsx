@@ -23,10 +23,10 @@ export function PortalCard({ portal }: PortalCardProps) {
   return (
     <Link
       to={portal.href}
-      className={`portal-card group flex h-full flex-col gap-3 rounded-2xl border bg-[#FFFFFF] p-6 shadow-[0_1px_0_rgba(20,46,64,0.04)] transition duration-150 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-18px_rgba(20,46,64,0.35)] ${
+      className={`portal-card group flex h-full flex-col gap-3 rounded-2xl border border-[#D9E3E6] bg-[#FFFFFF] p-6 shadow-[0_10px_28px_-10px_rgba(20,46,64,0.12)] transition duration-150 ease-out hover:-translate-y-1 hover:shadow-xl ${
         portal.fullWidth ? 'md:col-span-2' : ''
       }`}
-      style={{ borderColor: '#D9E3E6', borderTop: `4px solid ${portal.accent}` }}
+      style={{ borderColor: '#D9E3E6', borderTop: `6px solid ${portal.accent}` }}
       onMouseEnter={(event) => {
         event.currentTarget.style.borderColor = portal.hoverBorder;
       }}
@@ -37,7 +37,7 @@ export function PortalCard({ portal }: PortalCardProps) {
     >
       <span
         aria-hidden="true"
-        className="grid h-12 w-12 place-items-center rounded-xl text-2xl"
+        className="grid h-12 w-12 place-items-center rounded-xl border border-[#D9E3E6] text-2xl ring-1 ring-inset ring-[#D9E3E6]"
         style={{ background: portal.iconBg, color: portal.iconInk }}
       >
         {portal.icon}

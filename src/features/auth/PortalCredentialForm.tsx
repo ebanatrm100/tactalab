@@ -19,6 +19,7 @@ interface PortalCredentialFormProps {
   codePlaceholder?: string;
   requireCode?: boolean;
   beforeFields?: ReactNode;
+  afterFields?: ReactNode;
   notice?: ReactNode;
   submitLabel?: string;
 }
@@ -39,6 +40,7 @@ export function PortalCredentialForm({
   codePlaceholder,
   requireCode = Boolean(codeLabel),
   beforeFields,
+  afterFields,
   notice,
   submitLabel = 'Sign in',
 }: PortalCredentialFormProps) {
@@ -183,6 +185,8 @@ export function PortalCredentialForm({
           {busy ? t('loading') : submitLabel}
         </button>
       </form>
+
+      {afterFields ? <div className="mt-6">{afterFields}</div> : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
         <Link
