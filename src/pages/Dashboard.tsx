@@ -7,6 +7,7 @@ import { useApp, useT } from '../state/AppContext';
 import { TeacherClassWorkspace } from '../features/portals/school/TeacherClassWorkspace';
 import { StudentWorkspaceSection } from '../features/portals/student/StudentWorkspaceSection';
 import { ParentWorkspacePage } from '../features/portals/parent/ParentWorkspacePage';
+import { OrganizationWorkspacePage } from '../features/portals/organizations/OrganizationWorkspacePage';
 
 export function Dashboard() {
   const { sessionUser, effectiveRole, activeStudent, lessonsForUser, students, progress, accessibleStudents, grantParentalConsent } =
@@ -155,6 +156,22 @@ export function Dashboard() {
             Umurezi: Hitamo isomo rigufi, soma cyangwa ukoreshe ijwi iminota 5. Koresha inyandiko nini. Subiramo amagambo mu Kinyarwanda no mu Cyongereza. Baza ikibazo kimwe, ushimire buri kugerageza. Menyekanisha isomo ryarangiye hanyuma uruhuke.
           </p>
         </section>
+      </div>
+    );
+  }
+
+  if (effectiveRole === 'org_admin' || effectiveRole === 'org_member') {
+    return (
+      <div className="space-y-6">
+        <section className="card">
+          <p className="text-2xl font-black">
+            {t('dashboardGreeting')}, {sessionUser?.name.split(' ')[0]} 👋
+          </p>
+          <p className="mt-2" style={{ color: 'var(--muted)' }}>
+            View your organization profile, aggregate inclusion reports, and member provisioning.
+          </p>
+        </section>
+        <OrganizationWorkspacePage />
       </div>
     );
   }

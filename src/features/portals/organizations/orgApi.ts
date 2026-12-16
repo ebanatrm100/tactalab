@@ -1,0 +1,150 @@
+export interface OrganizationRecord {
+  id: string;
+  name: string;
+  category: string | null;
+  verificationStatus: 'verified' | 'pending' | 'suspended' | string;
+  approvedProgrammes: string[];
+  linkedSchoolIds: string[];
+  createdAt: string | number | null;
+}
+
+export interface SuppressedCell {
+  count: number | null;
+  suppressed: boolean;
+  displayValue: string;
+}
+
+export interface OrganizationOverview {
+  ok: true;
+  organization: OrganizationRecord;
+  approvedProgrammes: string[];
+  linkedSchoolCount: number;
+  memberCount: number;
+}
+
+export interface OrganizationReport {
+  ok: true;
+  organization: {
+    id: string;
+    name: string;
+    verificationStatus: string;
+  };
+  generatedAt: string;
+  participatingSchools: number;
+  participatingSchoolIds: string[];
+  enrolledLearners: SuppressedCell;
+  totalLessons: number;
+  accessibleFormats: {
+    Braille: number;
+    Audio: number;
+    Captions: number;
+    'Easy-Read': number;
+    Tactile: number;
+  };
+  learnersBySchool: Array<SuppressedCell & { schoolId: string }>;
+  learnersByClassLevel: Array<SuppressedCell & { label: string }>;
+  progressCompletion: {
+    completed: SuppressedCell;
+    inProgress: SuppressedCell;
+    totalRecords: SuppressedCell;
+  };
+  privacy: {
+    minimumCellSize: number;
+    includesPersonalData: boolean;
+    suppressionNote: string;
+  };
+}
+
+export interface OrganizationMember {
+  id: string;
+  name: string;
+  email: string;
+  username: string | null;
+  role: string;
+  portal?: string | null;
+  organizationId: string | null;
+  status: string;
+  createdAt?: string | number | null;
+}
+
+export interface OrganizationMembersResponse {
+  ok: true;
+  organizationId: string;
+  members: OrganizationMember[];
+}
+
+export interface ProvisionMemberInput {
+  name: string;
+  email: string;
+  username?: string;
+  role?: 'org_member' | 'org_admin';
+}
+
+export interface ProvisionMemberResult {
+  ok: true;
+  organizationId: string;
+  member: OrganizationMember;
+  activationToken: string;
+  expiresAt: string;
+}
+
+export class OrgApiError extends Error {
+  status: number;
+  code: string;
+
+  constructor(status: number, code: string, message?: string) {
+    super(message || code || 'organization-api-error');
+    this.name = 'OrgApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function requestJson<T>(
+  path: string,
+  options: { method?: 'GET' | 'POST'; body?: unknown } = {},
+): Promise<T> {
+  const method = options.method ?? 'GET';
+  const response = await fetch(path, {
+    method,
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: options.body == null ? undefined : JSON.stringify(options.body),
+  });
+  let data: unknown = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) {
+    const failure = (data ?? {}) as { error?: string; message?: string };
+    throw new OrgApiError(
+      response.status,
+      failure.error || 'request-failed',
+      failure.message || failure.error || `Request failed (${response.status})`,
+    );
+  }
+  return data as T;
+}
+
+export function fetchOrganizationOverview(): Promise<OrganizationOverview> {
+  return requestJson('/api/organizations/overview');
+}
+
+export function fetchOrganizationReport(): Promise<OrganizationReport> {
+  return requestJson('/api/organizations/reports');
+}
+
+export function fetchOrganizationMembers(): Promise<OrganizationMembersResponse> {
+  return requestJson('/api/organizations/members');
+}
+
+export function provisionOrganizationMember(
+  input: ProvisionMemberInput,
+): Promise<ProvisionMemberResult> {
+  return requestJson('/api/organizations/members/provision', {
+    method: 'POST',
+    body: input,
+  });
+}

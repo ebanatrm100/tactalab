@@ -69,6 +69,12 @@ export function Shell() {
       },
       { to: '/portal/school/classes', label: 'My Classes', icon: '🎓', roles: ['teacher'] },
       { to: '/portal/parent/workspace', label: 'Family Workspace', icon: '👪', roles: ['parent'] },
+      {
+        to: '/portal/organization/workspace',
+        label: 'Organization Workspace',
+        icon: '🏛',
+        roles: ['org_admin', 'org_member'],
+      },
       { to: '/lessons', label: t('lessons'), icon: '📚' },
       { to: '/toolkit', label: t('toolkit'), icon: '🎒' },
       { to: '/studio', label: t('studio'), icon: '✍🏾' },

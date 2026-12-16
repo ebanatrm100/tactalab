@@ -27,6 +27,7 @@ import { SchoolAdministrationPage } from './features/portals/school/SchoolAdmini
 import { TeacherClassWorkspace } from './features/portals/school/TeacherClassWorkspace';
 import { StudentWorkspaceSection } from './features/portals/student/StudentWorkspaceSection';
 import { ParentWorkspacePage } from './features/portals/parent/ParentWorkspacePage';
+import { OrganizationWorkspacePage } from './features/portals/organizations/OrganizationWorkspacePage';
 import { useApp } from './state/AppContext';
 
 function Booting() {
@@ -131,6 +132,7 @@ export default function App() {
         <Route path="/portal/school/classes" element={<Guarded><TeacherClassWorkspace /></Guarded>} />
         <Route path="/portal/student/workspace" element={<Guarded><StudentWorkspaceSection /></Guarded>} />
         <Route path="/portal/parent/workspace" element={<Guarded><ParentWorkspacePage /></Guarded>} />
+        <Route path="/portal/organization/workspace" element={<Guarded><OrganizationWorkspacePage /></Guarded>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

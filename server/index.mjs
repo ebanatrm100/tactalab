@@ -48,6 +48,12 @@ import {
   linkParentToStudent,
   unlinkParentFromStudent,
 } from './parent/parentService.mjs';
+import {
+  getOrganizationMembers,
+  getOrganizationOverview,
+  getOrganizationReport,
+  provisionOrganizationMember,
+} from './organizations/orgService.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.TACTALAB_DATA_DIR
@@ -85,6 +91,7 @@ const DEFAULT_DB = {
   schoolClasses: [],
   portalInitialized: {},
   parentChildLinks: [],
+  organizations: [],
 };
 
 const ENTITY_MAP = {
@@ -1085,6 +1092,112 @@ async function handleStudentRoute(req, res, url, clientIp) {
   return true;
 }
 
+async function handleOrganizationRoute(req, res, url, clientIp) {
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+  const isOrgPath =
+    pathname === '/api/organizations/overview' ||
+    pathname === '/api/organizations/reports' ||
+    pathname === '/api/organizations/members' ||
+    pathname === '/api/organizations/members/provision';
+  if (!isOrgPath) return false;
+
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    const csrf = checkAuthCsrf(req);
+    if (csrf) {
+      sendJson(res, csrf.status, { ok: false, error: csrf.error });
+      return true;
+    }
+  }
+
+  const db = await readDb();
+  const auth = authenticateRequest(db, req);
+  if (!auth) {
+    sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+    return true;
+  }
+  const actor = auth.user;
+
+  const methodNotAllowed = () => {
+    sendJson(res, 405, { ok: false, error: 'method-not-allowed' });
+    return true;
+  };
+
+  try {
+    if (pathname === '/api/organizations/overview') {
+      if (method !== 'GET') return methodNotAllowed();
+      sendJson(res, 200, getOrganizationOverview(db, actor));
+      return true;
+    }
+
+    if (pathname === '/api/organizations/reports') {
+      if (method !== 'GET') return methodNotAllowed();
+      const result = getOrganizationReport(db, actor);
+      appendAuditEntry(db, {
+        action: 'ORG_REPORT_VIEWED',
+        actorId: actor.id,
+        actorName: actor.name,
+        role: actor.role,
+        entityType: 'organization',
+        entityId: result.organization.id,
+        detail: `Viewed aggregate inclusion report for organization ${result.organization.id}`,
+        ip: clientIp,
+      });
+      await writeDb(db);
+      sendJson(res, 200, result);
+      return true;
+    }
+
+    if (pathname === '/api/organizations/members') {
+      if (method !== 'GET') return methodNotAllowed();
+      sendJson(res, 200, getOrganizationMembers(db, actor));
+      return true;
+    }
+
+    if (pathname === '/api/organizations/members/provision') {
+      if (method !== 'POST') return methodNotAllowed();
+      const body = await parseBody(req);
+      const result = provisionOrganizationMember(db, actor, body, { ip: clientIp });
+      if (!result.ok) {
+        sendJson(res, result.status || 400, {
+          ok: false,
+          error: result.error,
+          message: result.message,
+        });
+        return true;
+      }
+      appendAuditEntry(db, {
+        action: 'ORG_MEMBER_PROVISIONED',
+        actorId: actor.id,
+        actorName: actor.name,
+        role: actor.role,
+        entityType: 'user',
+        entityId: result.member.id,
+        detail: `Provisioned ${result.member.role} ${result.member.id} in organization ${result.organizationId}`,
+        ip: clientIp,
+      });
+      await writeDb(db);
+      sendJson(res, result.status || 201, result);
+      return true;
+    }
+
+    sendJson(res, 404, { ok: false, error: 'not-found' });
+    return true;
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      sendAuthzError(res, error);
+    } else if (error instanceof Error && error.message === 'invalid-json') {
+      sendJson(res, 400, { ok: false, error: 'invalid-json' });
+    } else if (error instanceof Error && error.message === 'payload-too-large') {
+      sendJson(res, 413, { ok: false, error: 'payload-too-large' });
+    } else {
+      console.error('[organizations] request failed:', error instanceof Error ? error.message : error);
+      sendJson(res, 500, { ok: false, error: 'organization-request-failed' });
+    }
+    return true;
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   applySecurityHeaders(res);
   const clientIp = String(req.socket?.remoteAddress || 'unknown');
@@ -1123,6 +1236,11 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname.startsWith('/api/school/')) {
     const handled = await handleSchoolRoute(req, res, url, clientIp);
+    if (handled) return;
+  }
+
+  if (url.pathname.startsWith('/api/organizations/')) {
+    const handled = await handleOrganizationRoute(req, res, url, clientIp);
     if (handled) return;
   }
 
