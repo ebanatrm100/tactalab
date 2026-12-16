@@ -24,6 +24,7 @@ const ROLE_KEY: Record<Role, string> = {
 export function Shell() {
   const {
     sessionUser,
+    isOfflineSession,
     effectiveRole,
     activeStudent,
     accessibleStudents,
@@ -182,9 +183,12 @@ export function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <a className="skip-link" href="#main">
-        {t('skipToContent')}
-      </a>
+            <a className="skip-link" href="#main">{t('skipToContent')}</a>
+      {isOfflineSession ? (
+        <div role="status" className="border-b px-3 py-2 text-sm font-semibold" style={{ background: 'var(--accent-soft)', borderColor: 'var(--border)' }}>
+          Offline Mode: You are viewing cached classroom materials. Reconnect to sync progress and refresh permissions.
+        </div>
+      ) : null}
       <header role="banner" className="sticky top-0 z-50 border-b" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
         <div className="mx-auto w-full max-w-7xl px-3 sm:px-5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">

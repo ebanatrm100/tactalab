@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Lesson, MediaClip, ProgressRecord } from '../types';
 import { useApp, useT } from '../state/AppContext';
 import { saveMediaClip as persistMediaClip, saveProgress } from '../lib/storage';
@@ -16,6 +16,29 @@ export function ClassroomHub() {
   const { lessons, students, progress, mediaClips, notify, saveLesson } = useApp();
   const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
+  const [lanUrls, setLanUrls] = useState<string[]>([]);
+  const [lanPort, setLanPort] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadLanInfo() {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+      try {
+        const response = await fetch('/api/classroom/lan-info', { credentials: 'include' });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (cancelled) return;
+        setLanPort(typeof data?.port === 'number' ? data.port : null);
+        setLanUrls(Array.isArray(data?.lanUrls) ? data.lanUrls.filter((item: unknown) => typeof item === 'string') : []);
+      } catch {
+        /* local server unavailable */
+      }
+    }
+    void loadLanInfo();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const exportBundle = async () => {
     const payload = {
@@ -94,6 +117,19 @@ export function ClassroomHub() {
 
   return (
     <div className="surface-muted p-4 space-y-3">
+      {lanUrls.length ? (
+        <div className="space-y-1">
+          <p className="text-sm font-semibold">Local Classroom Server</p>
+          <ul className="list-disc pl-5 text-sm">
+            {lanUrls.map((url) => (
+              <li key={url}>
+                <a href={url}>{url}</a>
+              </li>
+            ))}
+          </ul>
+          {lanPort ? <p className="hint">Port {lanPort}</p> : null}
+        </div>
+      ) : null}
       <p className="font-semibold">🏫 {t('classroomHub')}</p>
       <p className="hint">
         Export or import a signed .tactasync delta bundle. Newer timestamps are preserved; older records never overwrite newer ones. Works over USB or Bluetooth.

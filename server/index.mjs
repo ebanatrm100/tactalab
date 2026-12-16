@@ -1073,6 +1073,28 @@ async function handleParentRoute(req, res, url, clientIp) {
   return true;
 }
 
+async function handleClassroomRoute(req, res, url, clientIp) {
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+  if (pathname !== '/api/classroom/lan-info' || method !== 'GET') return false;
+
+  const db = await readDb();
+  const auth = authenticateRequest(db, req);
+  if (!auth) {
+    sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+    return true;
+  }
+  const actor = auth.user;
+  if (actor.role !== 'teacher' && actor.role !== 'director' && actor.role !== 'sneco') {
+    sendJson(res, 403, { ok: false, error: 'forbidden' });
+    return true;
+  }
+  const lanUrls = localLanIps().map((ip) => `http://${ip}:${PORT}`);
+  sendJson(res, 200, { port: PORT, lanUrls });
+  void clientIp;
+  return true;
+}
+
 async function handleStudentRoute(req, res, url, clientIp) {
   const pathname = url.pathname;
   const method = req.method || 'GET';
@@ -1333,6 +1355,16 @@ async function handleTactaRoute(req, res, url, clientIp) {
   }
 }
 
+let dbWriteLock = Promise.resolve();
+function withDbLock(task) {
+  const result = dbWriteLock.then(() => task(), () => task());
+  dbWriteLock = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
 const server = http.createServer(async (req, res) => {
   applySecurityHeaders(res);
   const clientIp = String(req.socket?.remoteAddress || 'unknown');
@@ -1361,6 +1393,11 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname.startsWith('/api/student/')) {
     const handled = await handleStudentRoute(req, res, url, clientIp);
+    if (handled) return;
+  }
+
+  if (url.pathname.startsWith('/api/classroom/')) {
+    const handled = await handleClassroomRoute(req, res, url, clientIp);
     if (handled) return;
   }
 
@@ -1522,6 +1559,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/sync' && req.method === 'POST') {
+    await withDbLock(async () => {
     let raw = '';
     try {
       raw = await readRawBody(req);
@@ -1588,6 +1626,8 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 400, { error: error instanceof Error ? error.message : 'bad-request' });
       }
     }
+    return;
+    });
     return;
   }
 

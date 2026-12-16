@@ -23,6 +23,7 @@ export interface OfflineSessionRecord {
   user: ServerUser;
   cachedAt: number;
   offlineExpiresAt: number;
+  sharedDevice?: boolean;
 }
 
 export type AuthFailure = {
@@ -38,6 +39,7 @@ export type AuthSuccess<T extends object = object> = { ok: true } & T;
 
 export const OFFLINE_SESSION_KEY = 'tactalab.offlineSession.v1';
 export const OFFLINE_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+export const SHARED_DEVICE_OFFLINE_TTL_MS = 2 * 60 * 60 * 1000;
 
 const SAFE_USER_FIELDS = [
   'id',
@@ -103,12 +105,27 @@ function sanitizeUser(raw: unknown): ServerUser {
   return safe as ServerUser;
 }
 
-/** Persists only a safe user projection for at most 24 hours. */
-export function saveOfflineSession(user: unknown, now = Date.now()): OfflineSessionRecord {
+/** Persists only a safe user projection for at most 24 hours (2 hours on a shared device). */
+export function saveOfflineSession(
+  user: unknown,
+  optionsOrNow?: { sharedDevice?: boolean; now?: number } | number,
+  nowArg?: number,
+): OfflineSessionRecord {
+  let sharedDevice = false;
+  let now = Date.now();
+  if (typeof optionsOrNow === 'number') {
+    now = optionsOrNow;
+  } else if (optionsOrNow && typeof optionsOrNow === 'object') {
+    sharedDevice = Boolean(optionsOrNow.sharedDevice);
+    if (typeof optionsOrNow.now === 'number') now = optionsOrNow.now;
+  }
+  if (typeof nowArg === 'number') now = nowArg;
+  const ttl = sharedDevice ? SHARED_DEVICE_OFFLINE_TTL_MS : OFFLINE_SESSION_TTL_MS;
   const record: OfflineSessionRecord = {
     user: sanitizeUser(user),
     cachedAt: now,
-    offlineExpiresAt: now + OFFLINE_SESSION_TTL_MS,
+    offlineExpiresAt: now + ttl,
+    ...(sharedDevice ? { sharedDevice: true } : {}),
   };
   try {
     getStorage().setItem(OFFLINE_SESSION_KEY, JSON.stringify(record));
@@ -150,7 +167,9 @@ export function loadValidOfflineSession(now = Date.now()): OfflineSessionRecord 
     clearOfflineSession();
     return null;
   }
-  const maxAllowedExpiry = cachedAt + OFFLINE_SESSION_TTL_MS;
+  const sharedDevice = record.sharedDevice === true;
+  const maxTtl = sharedDevice ? SHARED_DEVICE_OFFLINE_TTL_MS : OFFLINE_SESSION_TTL_MS;
+  const maxAllowedExpiry = cachedAt + maxTtl;
   if (now > offlineExpiresAt || now > maxAllowedExpiry) {
     clearOfflineSession();
     return null;
@@ -159,16 +178,42 @@ export function loadValidOfflineSession(now = Date.now()): OfflineSessionRecord 
     user: sanitizeUser(record.user),
     cachedAt,
     offlineExpiresAt: Math.min(offlineExpiresAt, maxAllowedExpiry),
+    ...(sharedDevice ? { sharedDevice: true } : {}),
   };
 }
 
 export function clearOfflineSession(): void {
   try {
-    getStorage().removeItem(OFFLINE_SESSION_KEY);
+    const storage = getStorage();
+    storage.removeItem(OFFLINE_SESSION_KEY);
+    // Clear transient session/auth tokens without touching unrelated device data.
+    const keysToRemove: string[] = [];
+    const storageWithKeys = storage as Storage & { keys?: () => string[] };
+    if (typeof (storage as any).length === 'number' && typeof (storage as any).key === 'function') {
+      for (let i = 0; i < (storage as any).length; i += 1) {
+        const key = (storage as any).key(i);
+        if (!key) continue;
+        if (key.startsWith('tactalab.') && /session|token|auth|offline/i.test(key)) {
+          keysToRemove.push(key);
+        }
+      }
+    }
+    for (const key of keysToRemove) {
+      try {
+        storage.removeItem(key);
+      } catch {
+        /* ignore storage errors */
+      }
+    }
   } catch {
     /* ignore storage errors */
   }
   memoryFallback.delete(OFFLINE_SESSION_KEY);
+  for (const key of Array.from(memoryFallback.keys())) {
+    if (key.startsWith('tactalab.') && /session|token|auth|offline/i.test(key)) {
+      memoryFallback.delete(key);
+    }
+  }
 }
 
 interface JsonRequestOptions {
