@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { PortalCredentialForm } from './PortalCredentialForm';
 import { InitialBootstrapCard } from './InitialBootstrapCard';
-import { PortalInitialSetupCard } from './PortalInitialSetupCard';
 
 interface PendingDeveloper {
   id: string;
@@ -17,11 +16,20 @@ export function TactaPortalEntry() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+
+  const refreshPending = () => {
+    fetch('/api/tacta/developers/pending')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        setPending(Array.isArray(data.developers) ? data.developers : []);
+      })
+      .catch(() => {});
+  };
 
   useEffect(() => {
     let active = true;
-    fetch('/api/tacta/developers/pending-setup')
+    fetch('/api/tacta/developers/pending')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active || !data) return;
@@ -31,9 +39,9 @@ export function TactaPortalEntry() {
     return () => {
       active = false;
     };
-  }, [done]);
+  }, []);
 
-  const showSetup = !done && pending.length > 0;
+  const showSetup = pending.length > 0;
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -71,7 +79,7 @@ export function TactaPortalEntry() {
       setEmail('');
       setPassword('');
       setConfirmPassword('');
-      setDone(true);
+      refreshPending();
     } catch {
       setError('Could not set password. Please try again.');
     } finally {
@@ -94,7 +102,7 @@ export function TactaPortalEntry() {
             Set your individual developer password
           </h2>
           <p className="mt-1 text-sm" style={{ color: '#536773' }}>
-            Select your name and set your own personal password. This option disappears after setup.
+            Select your name and set your own personal password. Your name disappears from this list after setup; the section stays until all five developers are active.
           </p>
           {error ? (
             <p role="alert" className="mt-3 rounded-xl border px-3 py-2 text-sm font-semibold" style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#142E40' }}>
@@ -192,7 +200,6 @@ export function TactaPortalEntry() {
         beforeFields={
           <>
             <InitialBootstrapCard role="developer" />
-            <PortalInitialSetupCard portalKey="tacta" portalLabel="TACTA" />
           </>
         }
         notice={

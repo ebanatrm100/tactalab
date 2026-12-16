@@ -145,7 +145,7 @@ describe('Phase 15 scale and onboarding', () => {
   }
 
   it('registers five developers and supports individual password setup once', async () => {
-    const pendingRes = await fetch(`${baseUrl}/api/tacta/developers/pending-setup`);
+    const pendingRes = await fetch(`${baseUrl}/api/tacta/developers/pending`);
     expect(pendingRes.status).toBe(200);
     const pendingData = await pendingRes.json();
     expect(Array.isArray(pendingData.developers)).toBe(true);
@@ -165,6 +165,15 @@ describe('Phase 15 scale and onboarding', () => {
       });
       expect(setupRes.status).toBe(200);
 
+      if (i === 0) {
+        const pendingMidRes = await fetch(`${baseUrl}/api/tacta/developers/pending`);
+        expect(pendingMidRes.status).toBe(200);
+        const pendingMidData = await pendingMidRes.json();
+        expect(Array.isArray(pendingMidData.developers)).toBe(true);
+        expect(pendingMidData.developers.length).toBe(4);
+        expect(pendingMidData.developers.some((d: any) => d.id === dev.id || d.name === 'Regis TWIRINGIYIMANA')).toBe(false);
+      }
+
       // second attempt rejected
       const againRes = await api('/api/tacta/developers/setup-password', null, 'POST', {
         developerId: dev.id,
@@ -173,7 +182,7 @@ describe('Phase 15 scale and onboarding', () => {
       expect(againRes.status).toBe(409);
     }
 
-    const pendingAfter = await (await fetch(`${baseUrl}/api/tacta/developers/pending-setup`)).json();
+    const pendingAfter = await (await fetch(`${baseUrl}/api/tacta/developers/pending`)).json();
     expect(pendingAfter.developers.length).toBe(0);
 
     // login each with own password
@@ -210,7 +219,7 @@ describe('Phase 15 scale and onboarding', () => {
 
   it('allows platform_admin to create school and organization with audit logging', async () => {
     // use first developer as platform_admin: set password already done; login
-    const pendingRes = await fetch(`${baseUrl}/api/tacta/developers/pending-setup`);
+    const pendingRes = await fetch(`${baseUrl}/api/tacta/developers/pending`);
     // already empty; use known first developer by re-fetching team? Instead login with seeded regis
     // We'll find developer id from earlier pending list? Not stored globally; use name.
     let token;

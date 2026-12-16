@@ -83,6 +83,26 @@ export function AccountActivationPage() {
       subtitle="Enter the activation token you received and choose a new password of at least 8 characters."
       error={error}
     >
+      <div
+        className="mb-4 rounded-xl border px-4 py-3 text-sm"
+        style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' }}
+      >
+        <p className="font-bold" style={{ color: '#142E40' }}>
+          TACTALAB works offline without automated emails.
+        </p>
+        <p className="mt-1">
+          Your School Director or Platform Admin receives a one-time Activation Token when creating
+          your account and shares it with you directly.
+        </p>
+        <p className="mt-2">
+          If you are one of the five TACTA developers setting your password for the first time, go
+          directly to the{' '}
+          <Link to="/portal/tacta" className="font-bold underline" style={{ color: '#0D8278' }}>
+            TACTA Portal
+          </Link>
+          —no activation token is required.
+        </p>
+      </div>
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
         <div>
           <label className="mb-1 block text-sm font-bold" htmlFor="activate-token" style={{ color: '#203746' }}>

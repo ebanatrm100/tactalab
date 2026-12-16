@@ -1353,6 +1353,7 @@ async function handleTactaRoute(req, res, url, clientIp) {
     pathname === '/api/tacta/developers/provision' ||
     pathname === '/api/tacta/developers/update' ||
     pathname === '/api/tacta/developers/pending-setup' ||
+    pathname === '/api/tacta/developers/pending' ||
     pathname === '/api/tacta/developers/setup-password' ||
     pathname === '/api/tacta/schools' ||
     pathname === '/api/tacta/organizations' ||
@@ -1362,7 +1363,7 @@ async function handleTactaRoute(req, res, url, clientIp) {
   const db = await readDb();
 
   // Pending developer setup list is public (developers have no password yet).
-  if (pathname === '/api/tacta/developers/pending-setup' && method === 'GET') {
+  if ((pathname === '/api/tacta/developers/pending-setup' || pathname === '/api/tacta/developers/pending') && method === 'GET') {
     sendJson(res, 200, { ok: true, developers: listPendingDevelopers(db) });
     return true;
   }
@@ -1491,7 +1492,7 @@ async function handleTactaRoute(req, res, url, clientIp) {
     }
 
     // Pending developer setup (no auth required to list names)
-    if (pathname === '/api/tacta/developers/pending-setup') {
+    if (pathname === '/api/tacta/developers/pending-setup' || pathname === '/api/tacta/developers/pending') {
       if (method !== 'GET') return methodNotAllowed();
       sendJson(res, 200, { ok: true, developers: listPendingDevelopers(db) });
       return true;

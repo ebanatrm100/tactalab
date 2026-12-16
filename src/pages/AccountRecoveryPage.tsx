@@ -114,6 +114,19 @@ export function AccountRecoveryPage() {
       subtitle="Request a recovery token, then choose a new password. Recovery requests always receive the same response."
       error={error}
     >
+      <div
+        className="mb-6 rounded-xl border px-4 py-3 text-sm"
+        style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' }}
+      >
+        <p className="font-bold" style={{ color: '#142E40' }}>
+          Offline recovery tokens
+        </p>
+        <p className="mt-1">
+          TACTALAB works offline first, so recovery tokens are not emailed automatically. Your School
+          Director or Platform Admin issues a one-time recovery token and shares it with you directly.
+          In local development mode, the token may be shown on screen after you request recovery.
+        </p>
+      </div>
       <div className="space-y-8">
         <section aria-labelledby="recovery-request-title">
           <h2 id="recovery-request-title" className="text-lg font-black" style={{ color: '#142E40' }}>
