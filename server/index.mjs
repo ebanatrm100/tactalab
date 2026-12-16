@@ -61,6 +61,10 @@ import {
   provisionDeveloper,
   updateDeveloper,
 } from './tacta/tactaService.mjs';
+import {
+  correctUserProfile,
+  eraseOrAnonymizeUser,
+} from './privacy/privacyService.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.TACTALAB_DATA_DIR
@@ -402,7 +406,6 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()',
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self' blob:; frame-ancestors 'self'",
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
 };
 
 // Simple in-memory per-IP rate limiter for API endpoints.
@@ -440,8 +443,16 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-function applySecurityHeaders(res) {
+function applySecurityHeaders(res, req) {
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(key, value);
+  const secure =
+    Boolean(req && req.socket && req.socket.encrypted) ||
+    String((req && req.headers && req.headers['x-forwarded-proto']) || '')
+      .toLowerCase()
+      .includes('https');
+  if (secure) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
 }
 
 function sendFile(res, filePath) {
@@ -736,7 +747,7 @@ async function handleAuthRoute(req, res, url, clientIp) {
       const db = await readDb();
       const auth = authenticateRequest(db, req);
       if (!auth) {
-        sendJsonWithHeaders(res, 200, { authenticated: false });
+        sendJsonWithHeaders(res, 401, { authenticated: false });
       } else {
         sendJsonWithHeaders(res, 200, {
           authenticated: true,
@@ -1073,6 +1084,86 @@ async function handleParentRoute(req, res, url, clientIp) {
   return true;
 }
 
+async function handlePrivacyRoute(req, res, url, clientIp) {
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+  const isPrivacyPath =
+    pathname === '/api/privacy/correct-profile' ||
+    pathname === '/api/privacy/erase-account';
+  if (!isPrivacyPath) return false;
+
+  if (method !== 'POST') {
+    sendJson(res, 405, { ok: false, error: 'method-not-allowed' });
+    return true;
+  }
+
+  const csrf = checkAuthCsrf(req);
+  if (csrf) {
+    sendJson(res, csrf.status, { ok: false, error: csrf.error });
+    return true;
+  }
+
+  const db = await readDb();
+  const auth = authenticateRequest(db, req);
+  if (!auth) {
+    sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+    return true;
+  }
+  const actor = auth.user;
+
+  try {
+    const body = await parseBody(req);
+    if (pathname === '/api/privacy/correct-profile') {
+      const result = correctUserProfile(db, actor, { ...body, ip: clientIp });
+      if (!result.ok) {
+        sendJson(res, result.status || 400, {
+          ok: false,
+          error: result.error,
+          message: result.message,
+        });
+        return true;
+      }
+      await writeDb(db);
+      sendJson(res, result.status || 200, { ok: true, user: result.user });
+      return true;
+    }
+
+    if (pathname === '/api/privacy/erase-account') {
+      const result = eraseOrAnonymizeUser(db, actor, { ...body, ip: clientIp });
+      if (!result.ok) {
+        sendJson(res, result.status || 400, {
+          ok: false,
+          error: result.error,
+          message: result.message,
+        });
+        return true;
+      }
+      await writeDb(db);
+      sendJson(res, result.status || 200, {
+        ok: true,
+        user: result.user,
+        revokedSessions: result.revokedSessions,
+      });
+      return true;
+    }
+
+    sendJson(res, 404, { ok: false, error: 'not-found' });
+    return true;
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      sendAuthzError(res, error);
+    } else if (error instanceof Error && error.message === 'invalid-json') {
+      sendJson(res, 400, { ok: false, error: 'invalid-json' });
+    } else if (error instanceof Error && error.message === 'payload-too-large') {
+      sendJson(res, 413, { ok: false, error: 'payload-too-large' });
+    } else {
+      console.error('[privacy] request failed:', error instanceof Error ? error.message : error);
+      sendJson(res, 500, { ok: false, error: 'privacy-request-failed' });
+    }
+    return true;
+  }
+}
+
 async function handleClassroomRoute(req, res, url, clientIp) {
   const pathname = url.pathname;
   const method = req.method || 'GET';
@@ -1366,7 +1457,7 @@ function withDbLock(task) {
 }
 
 const server = http.createServer(async (req, res) => {
-  applySecurityHeaders(res);
+  applySecurityHeaders(res, req);
   const clientIp = String(req.socket?.remoteAddress || 'unknown');
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   if (url.pathname.startsWith('/api/')) {
@@ -1393,6 +1484,11 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname.startsWith('/api/student/')) {
     const handled = await handleStudentRoute(req, res, url, clientIp);
+    if (handled) return;
+  }
+
+  if (url.pathname.startsWith('/api/privacy/')) {
+    const handled = await handlePrivacyRoute(req, res, url, clientIp);
     if (handled) return;
   }
 
@@ -1893,7 +1989,7 @@ const server = http.createServer(async (req, res) => {
       try {
         const stat = await fs.stat(filePath);
         if (stat.isFile()) {
-          applySecurityHeaders(res);
+          applySecurityHeaders(res, req);
           await sendFile(res, filePath);
           return;
         }
@@ -1903,7 +1999,7 @@ const server = http.createServer(async (req, res) => {
       const indexPath = path.join(DIST_DIR, 'index.html');
       try {
         await fs.access(indexPath);
-        applySecurityHeaders(res);
+        applySecurityHeaders(res, req);
         await sendFile(res, indexPath);
         return;
       } catch {

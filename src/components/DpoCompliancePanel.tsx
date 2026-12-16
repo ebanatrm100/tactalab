@@ -84,7 +84,20 @@ export function DpoCompliancePanel() {
                   type="button"
                   className="btn btn-ghost !min-h-9 !px-3"
                   onClick={() => {
-                    if (window.confirm("Erase this learner's data permanently (right to erasure)?")) void eraseStudentData(student.id);
+                    if (!window.confirm("Erase this learner's data permanently (right to erasure)?")) return;
+                    void (async () => {
+                      try {
+                        await fetch('/api/privacy/erase-account', {
+                          method: 'POST',
+                          credentials: 'include',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ targetUserId: student.id }),
+                        });
+                      } catch {
+                        /* graceful offline fallback: client-side cleanup still runs */
+                      }
+                      void eraseStudentData(student.id);
+                    })();
                   }}
                 >
                   Erase data
