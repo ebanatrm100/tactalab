@@ -1,4 +1,5 @@
 import { PortalCredentialForm } from './PortalCredentialForm';
+import { PortalInitialSetupCard } from './PortalInitialSetupCard';
 
 export function OrganizationPortalEntry() {
   return (
@@ -12,6 +13,7 @@ export function OrganizationPortalEntry() {
       passwordLabel="Password"
       passwordPlaceholder="Enter your password"
       submitLabel="Sign in to Organization Portal"
+      beforeFields={<PortalInitialSetupCard portalKey="organization" portalLabel="Organization" />}
     />
   );
 }

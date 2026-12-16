@@ -41,6 +41,15 @@ function nowMs(options = {}) {
   return typeof options.now === 'number' ? options.now : Date.now();
 }
 
+export const PORTAL_SETUP_KEYS = {
+  school_director: { role: 'director', portal: 'school' },
+  school_teacher: { role: 'teacher', portal: 'school' },
+  student: { role: 'student', portal: 'student' },
+  organization: { role: 'org_admin', portal: 'organization' },
+  tacta: { role: 'developer', portal: 'tacta' },
+  parent: { role: 'parent', portal: 'parent' },
+};
+
 function portalForRole(role) {
   if (role === 'student') return 'student';
   if (role === 'org_admin' || role === 'org_member') return 'organization';
@@ -61,6 +70,9 @@ function ensureAuthCollections(db) {
   if (!Array.isArray(db.auditLogs)) {
     db.auditLogs =
       db.auditLogs && typeof db.auditLogs === 'object' ? Object.values(db.auditLogs) : [];
+  }
+  if (!db.portalInitialized || typeof db.portalInitialized !== 'object' || Array.isArray(db.portalInitialized)) {
+    db.portalInitialized = {};
   }
   return db;
 }
@@ -284,6 +296,190 @@ function revokeUserSessions(db, userId, now) {
     }
   }
   return count;
+}
+
+function portalHasExistingUser(db, key) {
+  const config = PORTAL_SETUP_KEYS[key];
+  if (!config) return false;
+  return listUsers(db).some((user) => {
+    if (!user) return false;
+    if ((user.status ?? 'active') !== 'active') return false;
+    if (user.role !== config.role) return false;
+    return (user.portal ?? portalForRole(user.role)) === config.portal;
+  });
+}
+
+export function getPortalSetupStatus(db) {
+  ensureAuthCollections(db);
+  const status = {};
+  for (const key of Object.keys(PORTAL_SETUP_KEYS)) {
+    const initialized = db.portalInitialized[key] === true || portalHasExistingUser(db, key);
+    status[key] = !initialized;
+  }
+  return { status };
+}
+
+export function initializePortalAccount(db, input = {}, options = {}) {
+  ensureAuthCollections(db);
+  const portalKey = String(input.portalKey ?? input.portal_key ?? '').trim();
+  const config = PORTAL_SETUP_KEYS[portalKey];
+  if (!config) {
+    return { ok: false, status: 400, error: 'invalid-portal-key', message: 'Unknown portal.' };
+  }
+  if (!getPortalSetupStatus(db).status[portalKey]) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'portal-already-initialized',
+      message: 'Initial password setup is already completed for this portal.',
+    };
+  }
+
+  const name = String(input.name ?? '').trim().slice(0, 120);
+  if (!name) {
+    return { ok: false, status: 400, error: 'invalid-name', message: 'A full name is required.' };
+  }
+  const email = normalizeEmail(input.email ?? input.identifier ?? input.username);
+  if (!email) {
+    return { ok: false, status: 400, error: 'invalid-email', message: 'A valid email or account ID is required.' };
+  }
+  if (findUserByIdentifier(db, email)) {
+    return { ok: false, status: 409, error: 'user-already-exists', message: 'An account with this identifier already exists.' };
+  }
+
+  let hashed;
+  try {
+    hashed = hashPassword(input.password);
+  } catch {
+    return {
+      ok: false,
+      status: 400,
+      error: 'password-too-short',
+      message: 'Password must be at least 8 characters.',
+    };
+  }
+
+  const now = nowMs(options);
+  const isSchoolPortal = config.portal === 'school';
+  const isOrganizationPortal = config.portal === 'organization';
+  const schoolId = isSchoolPortal
+    ? String(input.schoolId ?? input.schoolCode ?? '').trim() || 'school-default'
+    : null;
+  const organizationId = isOrganizationPortal
+    ? String(input.organizationId ?? '').trim() || 'org-default'
+    : null;
+  const user = {
+    id: randomId('u'),
+    name,
+    email,
+    username: input.username ? normalizeIdentifier(input.username) : undefined,
+    role: config.role,
+    portal: config.portal,
+    schoolId,
+    schoolCode: schoolId,
+    organizationId,
+    status: 'active',
+    passwordHash: hashed.hash,
+    passwordSalt: hashed.salt,
+    passwordAlgorithm: hashed.algorithm,
+    avatar: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  addUser(db, user);
+  db.portalInitialized[portalKey] = true;
+  recordAudit(db, {
+    action: 'AUTH_PORTAL_INITIALIZED',
+    actorId: user.id,
+    actorName: user.name,
+    role: user.role,
+    entityId: user.id,
+    detail: `Initial password set for portal:${portalKey}`,
+    ip: options.ip ?? null,
+    portal: config.portal,
+    at: now,
+  });
+
+  return { ok: true, status: 201, user: toSafeUser(user) };
+}
+
+export function changeUserPassword(db, userId, input = {}, currentSessionTokenHash = null, options = {}) {
+  ensureAuthCollections(db);
+  const now = nowMs(options);
+  const user = findUserById(db, userId);
+  if (!user) {
+    return { ok: false, status: 401, error: 'unauthenticated', message: 'Authentication is required.' };
+  }
+  const currentPassword = input.currentPassword ?? input.current_password;
+  const newPassword = input.newPassword ?? input.new_password;
+  const currentOk =
+    typeof currentPassword === 'string' &&
+    currentPassword.length > 0 &&
+    verifyPassword(currentPassword, user.passwordHash, user.passwordSalt);
+  if (!currentOk) {
+    recordAudit(db, {
+      action: 'AUTH_PASSWORD_CHANGE_FAILED',
+      actorId: user.id,
+      actorName: user.name ?? null,
+      role: user.role ?? null,
+      entityId: user.id,
+      detail: 'Current password is incorrect',
+      ip: options.ip ?? null,
+      at: now,
+    });
+    return {
+      ok: false,
+      status: 401,
+      error: 'Current password is incorrect.',
+      message: 'Current password is incorrect.',
+    };
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 8) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'password-too-short',
+      message: 'New password must be at least 8 characters.',
+    };
+  }
+  if (newPassword === currentPassword) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'password-unchanged',
+      message: 'New password must be different from the current password.',
+    };
+  }
+  const hashed = hashPassword(newPassword);
+  user.passwordHash = hashed.hash;
+  user.passwordSalt = hashed.salt;
+  user.passwordAlgorithm = hashed.algorithm;
+  user.updatedAt = now;
+
+  const revokedAt = new Date(now).toISOString();
+  let revokedSessions = 0;
+  for (const session of db.sessions) {
+    if (session.userId !== user.id || session.revokedAt) continue;
+    if (currentSessionTokenHash && session.tokenHash === currentSessionTokenHash) continue;
+    session.revokedAt = revokedAt;
+    revokedSessions += 1;
+  }
+  recordAudit(db, {
+    action: 'AUTH_PASSWORD_CHANGED',
+    actorId: user.id,
+    actorName: user.name ?? null,
+    role: user.role ?? null,
+    entityId: user.id,
+    detail: `Password changed; other sessions revoked: ${revokedSessions}`,
+    ip: options.ip ?? null,
+    at: now,
+  });
+  return { ok: true, status: 200, revokedSessions };
+}
+
+export function sessionTokenHashFromRequest(reqOrToken) {
+  const token = extractToken(reqOrToken);
+  return token ? hashToken(token) : null;
 }
 
 export function createProvisionedUser(db, input = {}, options = {}) {

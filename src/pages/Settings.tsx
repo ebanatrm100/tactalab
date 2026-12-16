@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useApp, useT } from '../state/AppContext';
+import { changePasswordOnServer } from '../lib/authClient';
 import { loadAuditLog, readKv, writeKv } from '../lib/storage';
 import { AdminDatabasePanel } from '../components/AdminDatabasePanel';
 import { ClassroomHub } from '../components/ClassroomHub';
@@ -44,6 +45,8 @@ export function Settings() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-black">{t('settings')}</h1>
+
+      <ChangePasswordSection />
 
       <section className="card space-y-3">
         <h2 className="section-title">{t('classroomHub')}</h2>
@@ -142,6 +145,137 @@ export function Settings() {
         <AuditLogViewer />
       </section>
     </div>
+  );
+}
+
+function ChangePasswordSection() {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setMessage('');
+    setError('');
+    if (!currentPassword) {
+      setError('Enter your current password.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError('New password must be at least 8 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('New passwords do not match.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await changePasswordOnServer({ currentPassword, newPassword });
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setMessage('Your password has been changed.');
+    } catch {
+      setError('Could not change your password. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputStyle = { borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' };
+  const inputClass =
+    'w-full min-h-11 rounded-xl border px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]';
+
+  return (
+    <section className="card space-y-3" aria-labelledby="change-password-title">
+      <h2 id="change-password-title" className="section-title">
+        Change Password
+      </h2>
+      <p className="hint">Enter your current password, then choose a new password of at least 8 characters.</p>
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-xl border px-3 py-2 text-sm font-semibold"
+          style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#142E40' }}
+        >
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p
+          role="alert"
+          className="rounded-xl border px-3 py-2 text-sm font-semibold"
+          style={{ borderColor: '#0D8278', background: '#F3F7F7', color: '#142E40' }}
+        >
+          {message}
+        </p>
+      ) : null}
+      <form className="space-y-3" onSubmit={onSubmit} noValidate>
+        <div>
+          <label className="mb-1 block text-sm font-bold" htmlFor="change-current-password">
+            Current Password
+          </label>
+          <input
+            id="change-current-password"
+            className={inputClass}
+            style={inputStyle}
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            required
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-bold" htmlFor="change-new-password">
+            New Password
+          </label>
+          <input
+            id="change-new-password"
+            className={inputClass}
+            style={inputStyle}
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            required
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-bold" htmlFor="change-confirm-password">
+            Confirm New Password
+          </label>
+          <input
+            id="change-confirm-password"
+            className={inputClass}
+            style={inputStyle}
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            required
+          />
+        </div>
+        <button
+          type="submit"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+          style={{ background: '#0D8278', color: '#FFFFFF' }}
+          disabled={busy}
+        >
+          {busy ? 'Saving…' : 'Change Password'}
+        </button>
+      </form>
+    </section>
   );
 }
 

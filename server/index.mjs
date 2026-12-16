@@ -9,12 +9,16 @@ import {
   authenticateRequest,
   bootstrapInitialDirector,
   bootstrapStatus,
+  changeUserPassword,
   confirmPasswordRecovery,
   createProvisionedUser,
+  getPortalSetupStatus,
+  initializePortalAccount,
   listUsers,
   loginUser,
   logoutSession,
   requestPasswordRecovery,
+  sessionTokenHashFromRequest,
   toSafeUser,
 } from './auth/authService.mjs';
 import {
@@ -68,6 +72,7 @@ const DEFAULT_DB = {
   auditLogs: [],
   feedback: [],
   schoolClasses: [],
+  portalInitialized: {},
 };
 
 const ENTITY_MAP = {
@@ -655,6 +660,49 @@ async function handleAuthRoute(req, res, url, clientIp) {
         { user: result.user, expiresAt: result.expiresAt },
         { 'Set-Cookie': cookie },
       );
+      return true;
+    }
+
+    if (pathname === '/api/auth/portal-setup-status' && method === 'GET') {
+      const db = await readDb();
+      sendJsonWithHeaders(res, 200, getPortalSetupStatus(db));
+      return true;
+    }
+
+    if (pathname === '/api/auth/portal-setup' && method === 'POST') {
+      const body = await parseBody(req);
+      const db = await readDb();
+      const result = initializePortalAccount(db, body, { ip: clientIp });
+      if (result.ok) {
+        await writeDb(db);
+        sendJsonWithHeaders(res, result.status || 201, { ok: true, user: result.user });
+      } else {
+        sendAuthError(res, result);
+      }
+      return true;
+    }
+
+    if (pathname === '/api/auth/change-password' && method === 'POST') {
+      const body = await parseBody(req);
+      const db = await readDb();
+      const auth = authenticateRequest(db, req);
+      if (!auth) {
+        sendJsonWithHeaders(res, 401, { ok: false, error: 'unauthenticated' });
+        return true;
+      }
+      const result = changeUserPassword(
+        db,
+        auth.user.id,
+        { currentPassword: body.currentPassword, newPassword: body.newPassword },
+        sessionTokenHashFromRequest(req),
+        { ip: clientIp },
+      );
+      await writeDb(db);
+      if (result.ok) {
+        sendJsonWithHeaders(res, 200, { ok: true });
+      } else {
+        sendAuthError(res, result);
+      }
       return true;
     }
 

@@ -381,6 +381,78 @@ export async function requestAccountRecovery(payload: {
   }
 }
 
+export type PortalSetupKey =
+  | 'school_director'
+  | 'school_teacher'
+  | 'student'
+  | 'organization'
+  | 'tacta'
+  | 'parent';
+
+export type PortalSetupStatus = Record<PortalSetupKey, boolean>;
+
+export async function fetchPortalSetupStatus(): Promise<{ status: PortalSetupStatus }> {
+  const { response, data } = await requestJson('/api/auth/portal-setup-status', { method: 'GET' });
+  if (!response.ok) throw new Error('portal-setup-status-failed');
+  const source = data && typeof data.status === 'object' && data.status ? data.status : {};
+  return {
+    status: {
+      school_director: Boolean(source.school_director),
+      school_teacher: Boolean(source.school_teacher),
+      student: Boolean(source.student),
+      organization: Boolean(source.organization),
+      tacta: Boolean(source.tacta),
+      parent: Boolean(source.parent),
+    },
+  };
+}
+
+export async function submitPortalInitialSetup(payload: {
+  portalKey: PortalSetupKey;
+  name: string;
+  email: string;
+  password: string;
+  schoolId?: string;
+  organizationId?: string;
+}): Promise<AuthSuccess<{ user: ServerUser }> | AuthFailure> {
+  try {
+    const { response, data } = await requestJson('/api/auth/portal-setup', {
+      method: 'POST',
+      body: payload,
+    });
+    if (response.ok && data?.user) return { ok: true, user: data.user as ServerUser };
+    return failureFrom(response.status, data, 'Could not set the initial password.');
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      error: 'network-error',
+      message: 'Cannot reach the TACTALAB server. Check your connection and try again.',
+    };
+  }
+}
+
+export async function changePasswordOnServer(payload: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<AuthSuccess<object> | AuthFailure> {
+  try {
+    const { response, data } = await requestJson('/api/auth/change-password', {
+      method: 'POST',
+      body: payload,
+    });
+    if (response.ok) return { ok: true };
+    return failureFrom(response.status, data, 'Could not change your password.');
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      error: 'network-error',
+      message: 'Cannot reach the TACTALAB server. Check your connection and try again.',
+    };
+  }
+}
+
 export async function confirmAccountRecovery(payload: {
   token: string;
   password: string;

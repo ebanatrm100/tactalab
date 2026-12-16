@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { fetchBootstrapStatus, submitBootstrap } from '../../lib/authClient';
 
+export { PortalInitialSetupCard } from './PortalInitialSetupCard';
+
 interface InitialBootstrapCardProps {
   role: 'director' | 'developer';
 }
