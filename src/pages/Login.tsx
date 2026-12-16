@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { seedStudents, seedUsers } from '../data/seed';
 
 const MODES_BY_STUDENT = new Map(seedStudents.map((student) => [student.id, student.a11y.modes ?? [student.mode]]));
@@ -24,10 +24,19 @@ const DEMO_ACCOUNTS = seedUsers.map((user) => {
   };
 });
 
+const PORTAL_BANNER: Record<string, string> = {
+  school: 'School portal selected: teachers and directors.',
+  student: 'Student portal selected: learner workspace.',
+  organization: 'Education organizations portal selected: institutions and partners.',
+  tacta: 'TACTA portal selected: authorized TACTALAB developers.',
+  parent: 'Parents and caregivers portal selected: family workspace.',
+};
+
 export function Login() {
   const { login, a11y, setLocale, bootError } = useApp();
   const t = useT();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -42,7 +51,9 @@ export function Login() {
       if (result) {
         setError(result === 'wrongCredentials' ? t('wrongCredentials') : result);
       } else {
-        navigate('/', { replace: true });
+        const portal = new URLSearchParams(window.location.search).get('portal');
+        if (portal) navigate('/dashboard', { replace: true });
+        else navigate('/', { replace: true });
       }
     } catch {
       setError('Sign in failed. Please try again.');
@@ -56,20 +67,27 @@ export function Login() {
     void doLogin(email, password);
   };
 
+  const portal = new URLSearchParams(location.search).get('portal');
+
   return (
     <div className="min-h-screen" style={{ background: 'var(--bg)' }}>
       <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-4">
-        <span
-          aria-hidden="true"
-          className="grid h-11 w-11 place-items-center rounded-xl font-black"
-          style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+        <Link
+          to="/"
+          className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+          aria-label={`${t('appName')} — back to portal selection`}
         >
-          TL
-        </span>
-        <div>
-          <p className="text-lg font-black tracking-wide">TACTALAB</p>
-          <p className="hint">{t('tagline')}</p>
-        </div>
+          <span
+            aria-hidden="true"
+            className="grid h-11 w-11 place-items-center rounded-xl font-black"
+            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+          >
+            TL
+          </span>
+          <span className="leading-tight">
+            <span className="text-lg font-black tracking-wide">TACTALAB</span>
+          </span>
+        </Link>
         <div className="ml-auto flex gap-1" role="group" aria-label={t('language')}>
           <button type="button" className="chip" aria-pressed={a11y.locale === 'en'} onClick={() => setLocale('en')}>
             EN
@@ -79,6 +97,19 @@ export function Login() {
           </button>
         </div>
       </header>
+
+      {portal ? (
+        <div className="mx-auto w-full max-w-6xl px-4">
+          <div role="status" className="mt-3 rounded-xl border border-[#D9E3E6] bg-[#F3F7F7] p-4 text-sm text-[#203746]">
+            <p className="font-semibold">
+              {PORTAL_BANNER[portal] ?? 'Portal selected.'}
+            </p>
+            <p className="text-[#536773]">
+              {t('loginPortalNote')} Full per-portal sign-in comes in a later phase.
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       <main className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-12 lg:grid-cols-[1.05fr_1fr]">
         <section className="card flex flex-col justify-between gap-6 !p-6">

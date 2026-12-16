@@ -18,6 +18,7 @@ import { ProgressPage } from './pages/Progress';
 import { Settings } from './pages/Settings';
 import { Students } from './pages/Students';
 import { Studio } from './pages/Studio';
+import HomePage from './pages/HomePage';
 import { useApp } from './state/AppContext';
 
 function Booting() {
@@ -61,6 +62,13 @@ function BootProblem({ message }: { message: string }) {
   );
 }
 
+function PublicRoute({ children }: { children: ReactNode }) {
+  const { ready, bootError } = useApp();
+  if (!ready) return <Booting />;
+  if (bootError) return <BootProblem message={bootError} />;
+  return <>{children}</>;
+}
+
 function Protected({ children }: { children: ReactNode }) {
   const { ready, bootError, sessionUser } = useApp();
   if (!ready) return <Booting />;
@@ -72,6 +80,8 @@ function Protected({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<PublicRoute><HomePage /></PublicRoute>} />
+      <Route path="/login" element={<Login />} />
       <Route
         element={
           <Protected>

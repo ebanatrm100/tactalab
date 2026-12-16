@@ -11,6 +11,55 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------ */
+/* TACTALAB institutional palette (Phase 1 design tokens)               */
+/* ------------------------------------------------------------------ */
+:root {
+  --color-navy: #142e40;
+  --color-teal: #0d8278;
+  --color-mint: #62d5bc;
+  --color-gold: #e9b85b;
+  --color-bg-soft: #F3F7F7;
+  --color-surface: #FFFFFF;
+  --color-text-main: #203746;
+  --color-text-secondary: #536773;
+  --color-border: #D9E3E6;
+  /* Legacy names stay mapped so every existing page keeps working. */
+  --bg: #F3F7F7;
+  --bg-soft: #F3F7F7;
+  --card: #FFFFFF;
+  --fg: #203746;
+  --muted: #536773;
+  --border: #D9E3E6;
+  --accent: #0D8278;
+  --accent-strong: #0b6b61;
+  --accent-soft: #e6f5f1;
+  --accent-contrast: #ffffff;
+  --focus: #0d8278;
+  --font-scale: 1;
+  --danger: #92140c;
+  --danger-soft: #fde8e6;
+  --ok: #14603f;
+  --flash: #ffd400;
+  --shadow: 0 10px 30px -18px rgba(6, 60, 44, 0.55);
+  color-scheme: light;
+}
+
+/* Warm gold and mint on navy for the public site. */
+:root[data-portal='public'] {
+  --accent: #0d8278;
+  --accent-strong: #0b6b61;
+  --accent-soft: #e6f5f1;
+  --accent-contrast: #ffffff;
+  --fg: #203746;
+  --muted: #536773;
+  --bg: #f3f7f7;
+  --bg-soft: #f3f7f7;
+  --card: #ffffff;
+  --border: #d9e3e6;
+  --focus: #0d8278;
+}
+
+/* ------------------------------------------------------------------ */
 /* Design tokens — switched by the accessibility profile               */
 /* ------------------------------------------------------------------ */
 :root {
@@ -467,6 +516,153 @@
     background: var(--accent-soft);
     border-color: var(--accent);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Public portal (home)                                                 */
+/* ------------------------------------------------------------------ */
+.home-portal {
+  background: var(--color-bg-soft);
+  color: var(--color-text-main);
+}
+
+.home-portal .bg-navy {
+  background-color: var(--color-navy) !important;
+}
+
+.home-portal .text-navy {
+  color: var(--color-navy) !important;
+}
+
+.home-portal .bg-teal {
+  background-color: var(--color-teal) !important;
+}
+
+.home-portal .text-teal {
+  color: var(--color-teal) !important;
+}
+
+.home-portal .bg-mint {
+  background-color: var(--color-mint) !important;
+}
+
+.home-portal .text-mint {
+  color: var(--color-mint) !important;
+}
+
+.home-portal .bg-gold {
+  background-color: var(--color-gold) !important;
+}
+
+.home-portal .text-gold {
+  color: var(--color-gold) !important;
+}
+
+.home-portal .border-tactalab {
+  border-color: var(--color-border) !important;
+}
+
+.home-portal .bg-surface {
+  background-color: var(--color-surface) !important;
+}
+
+.home-portal .text-secondary {
+  color: var(--color-text-secondary) !important;
+}
+
+/* Accessible focus ring for portal cards (WCAG 2.2 AA). */
+.home-portal a:focus-visible,
+.home-portal button:focus-visible,
+.home-portal summary:focus-visible {
+  outline: 3px solid var(--color-teal) !important;
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.home-portal a:hover {
+  text-decoration: underline;
+}
+
+.home-portal a:hover:not(:focus-visible) {
+  text-decoration: none;
+}
+
+.headline-cycle__word {
+  animation: headlineCycle 400ms ease-out both;
+}
+
+@keyframes headlineCycle {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headline-cycle__word {
+    animation: none !important;
+  }
+}
+
+.headline-cycle__word {
+  animation: headlineCycle 400ms ease-out both;
+}
+
+@keyframes headlineCycle {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headline-cycle__word {
+    animation: none !important;
+  }
+}
+
+/* Reduced motion: the headliner is static, the animation is off. */
+@media (prefers-reduced-motion: reduce) {
+  .home-portal .headline-cycle {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+html:has(.home-portal) {
+  --color-navy: #142E40;
+  --color-teal: #0D8278;
+  --color-mint: #62D5BC;
+  --color-gold: #E9B85B;
+  --color-bg-soft: #F3F7F7;
+  --color-surface: #FFFFFF;
+  --color-text-main: #203746;
+  --color-text-secondary: #536773;
+  --color-border: #D9E3E6;
+  --bg: #F3F7F7;
+  --bg-soft: #F3F7F7;
+  --card: #FFFFFF;
+  --fg: #203746;
+  --muted: #536773;
+  --border: #D9E3E6;
+  --accent: #0D8278;
+  --accent-strong: #0B6B61;
+  --accent-soft: #E6F5F1;
+  --accent-contrast: #FFFFFF;
+  --focus: #0D8278;
+}
+
+:root.reduce-motion .home-portal .headline-cycle,
+:root.reduce-motion .home-portal .portal-card {
+  transition: none !important;
 }
 
 /* ------------------------------------------------------------------ */
