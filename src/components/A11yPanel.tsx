@@ -1,4 +1,4 @@
-import type { ContrastTheme, Mode } from '../types';
+import type { ContrastTheme, Mode, ReadingTheme } from '../types';
 import { MODE_META, MODE_ORDER } from '../data/modes';
 import { tts } from '../lib/speech';
 import { useApp, useT } from '../state/AppContext';
@@ -9,6 +9,13 @@ const CONTRASTS: { value: ContrastTheme; key: string; bg: string; fg: string }[]
   { value: 'yellow-black', key: 'contrastYellowBlack', bg: '#000000', fg: '#ffe100' },
   { value: 'white-black', key: 'contrastWhiteBlack', bg: '#000000', fg: '#ffffff' },
   { value: 'black-white', key: 'contrastBlackWhite', bg: '#ffffff', fg: '#000000' },
+];
+
+const READING_THEMES: { value: ReadingTheme; label: string; bg: string; fg: string }[] = [
+  { value: 'standard', label: 'Standard', bg: '#F3F7F7', fg: '#203746' },
+  { value: 'low-vision-dark', label: 'Low-Vision Dark', bg: '#000000', fg: '#FFE600' },
+  { value: 'low-vision-light', label: 'Low-Vision Light', bg: '#FFFFFF', fg: '#000000' },
+  { value: 'warm-paper', label: 'Warm Paper', bg: '#FAF5E4', fg: '#1E242B' },
 ];
 
 export function A11yPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -141,6 +148,30 @@ export function A11yPanel({ open, onClose }: { open: boolean; onClose: () => voi
             className="mt-3 w-full accent-current"
             aria-valuetext={`${Math.round(a11y.fontScale * 100)} percent`}
           />
+
+          <fieldset className="mt-4">
+            <legend className="label">Reading theme</legend>
+            <div className="flex flex-wrap gap-2">
+              {READING_THEMES.map((theme) => (
+                <button
+                  key={theme.value}
+                  type="button"
+                  className="chip"
+                  aria-pressed={a11y.readingTheme === theme.value}
+                  onClick={() => setA11y({ readingTheme: theme.value })}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid h-6 w-6 place-items-center rounded border text-xs font-bold"
+                    style={{ background: theme.bg, color: theme.fg, borderColor: theme.fg }}
+                  >
+                    Aa
+                  </span>
+                  {theme.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           <fieldset className="mt-4">
             <legend className="label">{t('contrast')}</legend>

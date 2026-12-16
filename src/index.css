@@ -798,3 +798,85 @@ html:has(.home-portal) {
 :root.lite-mode video {
   max-width: 100%;
 }
+
+/* ------------------------------------------------------------------ */
+/* Research-backed low-vision reading themes (Phase 10)                */
+/* ------------------------------------------------------------------ */
+:root[data-reading-theme='standard'] {
+  --bg: #F3F7F7;
+  --bg-soft: #F3F7F7;
+  --card: #FFFFFF;
+  --fg: #203746;
+  --muted: #536773;
+  --border: #D9E3E6;
+  --accent: #0D8278;
+  --accent-strong: #0B6B61;
+  --accent-soft: #E6F5F1;
+  --accent-contrast: #FFFFFF;
+  --focus: #0D8278;
+  color-scheme: light;
+}
+
+:root[data-reading-theme='low-vision-dark'] {
+  --bg: #000000;
+  --bg-soft: #000000;
+  --card: #000000;
+  --fg: #FFFFFF;
+  --muted: #FFE600;
+  --border: #FFE600;
+  --accent: #FFE600;
+  --accent-strong: #FFE600;
+  --accent-soft: #1a1a00;
+  --accent-contrast: #000000;
+  --focus: #FFE600;
+  color-scheme: dark;
+}
+
+:root[data-reading-theme='low-vision-dark'] h1,
+:root[data-reading-theme='low-vision-dark'] h2,
+:root[data-reading-theme='low-vision-dark'] h3,
+:root[data-reading-theme='low-vision-dark'] h4,
+:root[data-reading-theme='low-vision-dark'] .section-title,
+:root[data-reading-theme='low-vision-dark'] strong {
+  color: #FFE600;
+}
+
+:root[data-reading-theme='low-vision-light'] {
+  --bg: #FFFFFF;
+  --bg-soft: #FFFFFF;
+  --card: #FFFFFF;
+  --fg: #000000;
+  --muted: #000000;
+  --border: #000000;
+  --accent: #000000;
+  --accent-strong: #000000;
+  --accent-soft: #F2F2F2;
+  --accent-contrast: #FFFFFF;
+  --focus: #0033CC;
+  color-scheme: light;
+}
+
+:root[data-reading-theme='low-vision-light'] .card,
+:root[data-reading-theme='low-vision-light'] .btn,
+:root[data-reading-theme='low-vision-light'] .input,
+:root[data-reading-theme='low-vision-light'] .select,
+:root[data-reading-theme='low-vision-light'] .textarea {
+  border-width: 2px;
+  border-style: solid;
+  border-color: #000000;
+}
+
+:root[data-reading-theme='warm-paper'] {
+  --bg: #FAF5E4;
+  --bg-soft: #FAF5E4;
+  --card: #FAF5E4;
+  --fg: #1E242B;
+  --muted: #3a424a;
+  --border: #d9d2bd;
+  --accent: #1E242B;
+  --accent-strong: #1E242B;
+  --accent-soft: #f0ead6;
+  --accent-contrast: #FAF5E4;
+  --focus: #1E242B;
+  color-scheme: light;
+}

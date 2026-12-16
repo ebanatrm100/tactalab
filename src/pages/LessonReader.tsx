@@ -51,6 +51,7 @@ export function LessonReader() {
   const [nativeReading, setNativeReading] = useState(false);
   const [nativePaused, setNativePaused] = useState(false);
   const [nativeActiveIndex, setNativeActiveIndex] = useState(-1);
+  const [nativeAudioNotice, setNativeAudioNotice] = useState<string | null>(null);
   const nativeAudioRef = useRef<NativeAudioPlayback | null>(null);
   const nativeRunRef = useRef(0);
   const nativeTtsDownRef = useRef(false);
@@ -172,6 +173,7 @@ export function LessonReader() {
     }
     if (fromIndex >= segments.length) startParagraph = paragraphBlocks.length;
     nativeTtsDownRef.current = false;
+    setNativeAudioNotice(null);
     setNativeReading(true);
     setNativePaused(false);
     setNativeActiveIndex(-1);
@@ -209,8 +211,21 @@ export function LessonReader() {
           }
         }
 
-        // Last resort: the installed device voice keeps the lesson readable.
+        // Native Kinyarwanda audio is unavailable: do not fall back to a
+        // robotic English device voice. Show an honest notice instead.
         if (!playedNative && run === nativeRunRef.current) {
+          if (locale === 'rw') {
+            const message =
+              'Native Kinyarwanda audio is not cached for this lesson yet. Ask your teacher to pre-cache Kinyarwanda audio or switch to English Read-Aloud.';
+            setNativeAudioNotice(message);
+            notify(message, 'info');
+            setNativeReading(false);
+            setNativePaused(false);
+            setNativeActiveIndex(-1);
+            nativeAudioRef.current = null;
+            nativeRunRef.current += 1;
+            return;
+          }
           const paraSegments = paragraphBlocks[p].map((item) => item.text);
           if (paraSegments.length) {
             setNativeActiveIndex(-1);
@@ -279,6 +294,7 @@ export function LessonReader() {
     setNativeReading(false);
     setNativePaused(false);
     setNativeActiveIndex(-1);
+    setNativeAudioNotice(null);
     tts.stop();
   };
   const readParagraph = (paragraphIndex: number) => {
@@ -453,7 +469,12 @@ export function LessonReader() {
       </header>
 
       {a11y.mode === 'motor' ? (
-        <VoiceBar enabled={a11y.voice} locale={locale} onCommand={handleCommand} />
+        <VoiceBar
+          enabled={a11y.voice}
+          locale={locale}
+          onCommand={handleCommand}
+          notice={nativeAudioNotice}
+        />
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">

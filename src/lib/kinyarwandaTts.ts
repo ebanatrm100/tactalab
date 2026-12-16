@@ -310,3 +310,29 @@ export async function precacheKinyarwandaVoices(
   if (options.signal?.aborted) report.aborted = true;
   return report;
 }
+
+/* ------------------------------------------------------------------ */
+/* Honest native-audio availability helpers (Phase 10)                */
+/* ------------------------------------------------------------------ */
+
+export const NATIVE_KINYARWANDA_UNAVAILABLE_MESSAGE =
+  'Native Kinyarwanda audio is not cached for this lesson yet. Ask your teacher to pre-cache Kinyarwanda audio or switch to English Read-Aloud.';
+
+export function isNativeTtsUnavailableError(error: unknown): error is NativeTtsUnavailableError {
+  return error instanceof NativeTtsUnavailableError;
+}
+
+export async function requestKinyarwandaVoice(
+  request: KinyarwandaVoiceRequest,
+  options: { signal?: AbortSignal } = {},
+): Promise<{ ok: true; clip: KinyarwandaVoiceClip } | { ok: false; nativeAudioUnavailable: true; message: string }> {
+  try {
+    const clip = await fetchKinyarwandaVoice(request, options);
+    return { ok: true, clip };
+  } catch (error) {
+    if (isNativeTtsUnavailableError(error)) {
+      return { ok: false, nativeAudioUnavailable: true, message: NATIVE_KINYARWANDA_UNAVAILABLE_MESSAGE };
+    }
+    throw error;
+  }
+}

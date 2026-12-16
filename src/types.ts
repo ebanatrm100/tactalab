@@ -11,6 +11,7 @@ export type Role =
   | 'parent'
   | 'sneco';
 export type ContrastTheme = 'default' | 'yellow-black' | 'white-black' | 'black-white';
+export type ReadingTheme = 'standard' | 'low-vision-dark' | 'low-vision-light' | 'warm-paper';
 
 export interface A11yProfile {
   lowRam?: boolean;
@@ -19,6 +20,7 @@ export interface A11yProfile {
   modes?: Mode[];
   locale: Locale;
   contrast: ContrastTheme;
+  readingTheme: ReadingTheme;
   fontScale: number;
   dyslexiaFont: boolean;
   readingRuler: boolean;
@@ -242,6 +244,7 @@ export function defaultProfile(mode: Mode = 'standard'): A11yProfile {
     modes: [mode],
     locale: 'en',
     contrast: mode === 'visual' ? 'yellow-black' : 'default',
+    readingTheme: 'standard',
     fontScale: mode === 'visual' ? 1.5 : 1,
     dyslexiaFont: mode === 'cognitive',
     readingRuler: mode === 'cognitive',
@@ -264,6 +267,7 @@ export function profileForMode(mode: Mode, base: A11yProfile): A11yProfile {
     ...base,
     mode,
     contrast: mode === 'visual' ? 'yellow-black' : base.contrast === 'black-white' ? 'default' : base.contrast,
+    readingTheme: base.readingTheme ?? 'standard',
     fontScale: mode === 'visual' ? Math.max(base.fontScale, 1.5) : base.fontScale,
     dyslexiaFont: mode === 'cognitive' ? true : mode === 'standard' ? false : base.dyslexiaFont,
     readingRuler: mode === 'cognitive' ? true : base.readingRuler,
@@ -294,6 +298,7 @@ export function composeProfile(base: A11yProfile, modes: Mode[]): A11yProfile {
     mode: selected[0],
     modes: selected,
     contrast: 'default',
+    readingTheme: base.readingTheme ?? 'standard',
     fontScale: Math.max(1, base.fontScale >= 1 ? base.fontScale : 1),
     dyslexiaFont: false,
     readingRuler: false,

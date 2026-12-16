@@ -87,10 +87,10 @@ export function Shell() {
       { to: '/students', label: t('students'), icon: '👥' },
       { to: '/exams', label: t('examGenerator'), icon: '📝' },
       { to: '/language-packs', label: t('languagePackStudio'), icon: '🎙' },
-      { to: '/devices', label: t('devices'), icon: '🛠️' },
+      { to: '/devices', label: t('devices'), icon: '🛠️', roles: ['director', 'sneco'] },
       { to: '/impact', label: t('impact'), icon: '🌍' },
-      { to: '/licensing', label: t('licensing'), icon: '🏢' },
-      { to: '/screening', label: t('screening'), icon: '🩺' },
+      { to: '/licensing', label: t('licensing'), icon: '🏢', roles: ['director', 'sneco'] },
+      { to: '/screening', label: t('screening'), icon: '🩺', roles: ['director', 'sneco'] },
       { to: '/cpd', label: t('cpd'), icon: '🎓' },
       { to: '/audit', label: t('audit'), icon: '🏗️' },
       { to: '/progress', label: t('progress'), icon: '📈' },
@@ -232,10 +232,6 @@ export function Shell() {
               >
                 <option value="en">EN</option>
                 <option value="rw">RW</option>
-                <option value="fr">FR</option>
-                <option value="sw">SW</option>
-                <option value="ha">HA</option>
-                <option value="ar">AR</option>
               </select>
 
               <button

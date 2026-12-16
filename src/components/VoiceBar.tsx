@@ -7,10 +7,12 @@ export function VoiceBar({
   enabled,
   locale,
   onCommand,
+  notice,
 }: {
   enabled: boolean;
   locale: Locale;
   onCommand: (command: string) => void;
+  notice?: string | null;
 }) {
   const { notify } = useApp();
   const t = useT();
@@ -56,6 +58,11 @@ export function VoiceBar({
         {lastHeard ? <span className="hint">Heard: "{lastHeard}"</span> : null}
       </div>
       <p className="hint mt-2">{t('voiceCommands')}</p>
+      {notice ? (
+        <p role="status" className="mt-2 text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+          {notice}
+        </p>
+      ) : null}
     </div>
   );
 }

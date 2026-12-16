@@ -326,11 +326,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
               ? `student:${student.id}`
               : `user:${bootUser.id}`;
           const stored = await readKv<A11yProfile>(`${key}:a11y`);
-          setA11yState(student?.a11y ?? stored ?? defaultProfile('standard'));
+          const profile = student?.a11y ?? stored ?? defaultProfile('standard');
+          setA11yState({ ...profile, readingTheme: profile.readingTheme ?? 'standard' });
         } else {
           setSessionUserState(null);
           const stored = await readKv<A11yProfile>('guest:a11y');
-          if (stored) setA11yState(stored);
+          if (stored) setA11yState({ ...stored, readingTheme: stored.readingTheme ?? 'standard' });
         }
         const lastSync = await readKv<number>('last-sync');
         setSync((current) => ({
@@ -356,6 +357,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.dataset.mode = a11y.mode;
     root.dataset.contrast = a11y.contrast;
+    root.dataset.readingTheme = a11y.readingTheme ?? 'standard';
     root.lang = a11y.locale;
     root.dir = a11y.locale === 'ar' ? 'rtl' : 'ltr';
     root.style.setProperty('--font-scale', String(a11y.fontScale));
@@ -389,7 +391,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setA11y = useCallback(
     (patch: Partial<A11yProfile>) => {
       setA11yState((current) => {
-        const next = { ...current, ...patch };
+        const next = { ...current, ...patch, readingTheme: patch.readingTheme ?? current.readingTheme ?? 'standard' };
         persistProfile(next, activeStudent && previewStudent ? activeStudent : activeStudent);
         return next;
       });
