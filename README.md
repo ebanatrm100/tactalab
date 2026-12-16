@@ -48,20 +48,23 @@ npm run test            # unit tests
 npm run build           # production build
 ```
                                   
-## Demo accounts
+## Portals and initial setup
 
-All demo passwords are intentionally public for testing.
+TACTALAB uses five portals. Each portal has a one-time initial password setup.
+After setup, the portal is locked and no new initial account can be created.
 
-| Role | Name | Email | Password |
-| --- | --- | --- | --- |
-| Teacher | Marie Claire Uwimana | teacher@tactalab.rw | Teach123! |
-| Student (visual) | Aline Uwase | aline@tactalab.rw | Learn123! |
-| Student (hearing) | Eric Niyonzima | eric@tactalab.rw | Learn123! |
-| Student (motor) | Claudine Mukamana | claudine@tactalab.rw | Learn123! |
-| Student (cognitive) | Jean Bosco Habimana | jeanbosco@tactalab.rw | Learn123! |
-| Student (visual + motor) | Keza Uwera | keza@tactalab.rw | Learn123! |
-| Parent / Guardian | Patrick Habimana | parent@tactalab.rw | Parent123! |
-| SNECO / Admin | Grace Mukeshimana | sneco@tactalab.rw | SNECO123! |
+| Portal | Roles |
+| --- | --- |
+| SCHOOL | Teacher and Director |
+| STUDENT | Student |
+| EDUCATION ORGANIZATIONS | Organization admin and members |
+| TACTA | Up to five individual developers |
+| PARENTS & CAREGIVERS | Parent / Guardian |
+
+- One-time initial password setup runs on first visit to each portal.
+- Current password can be changed in Settings after login.
+- No demo passwords are shipped. Create accounts through portal setup or
+  provisioning by an administrator.
 
 ## Security & compliance
 
@@ -72,6 +75,29 @@ All demo passwords are intentionally public for testing.
 - HTTP security headers (CSP, X-Frame-Options, X-Content-Type-Options, etc.),
   API rate limiting, and HMAC-SHA256 signed sync bundles are enabled.
 
+## Architecture & feature status
+
+Verified working capabilities:
+
+- Offline-first PWA (`public/sw.js` + IndexedDB).
+- Local classroom LAN server (`0.0.0.0:8787` + `/api/classroom/lan-info`).
+- Braille `.brf` export.
+- PDF.js + Tesseract.js OCR ingestion.
+- Easy-Read adaptation.
+- Four clinical reading themes, including Dark High-Contrast `#FFE600` on `#000000`.
+- Verified `rw`/`en` localization.
+- Kinyarwanda audio caching.
+- Server-side `scrypt` auth + RBAC + tenant isolation.
+- Auditable academic promotion.
+- Verified parent-child linking.
+- Privacy-safe organization aggregate reporting.
+- DPO data correction and erasure.
+
+Partner or hardware dependent interfaces:
+
+- USSD/SMS (`*789#` simulator and gateway hook).
+- Web Serial tactile hardware bridge (requires compatible browser and USB hardware).
+
 ## Data
 
 Server-side data is stored in `server/data/tactalab-db.json` with an automatic
@@ -81,19 +107,17 @@ IndexedDB (with a localStorage fallback) so the app works offline.
 
 ## African language support
 
-TACTALAB supports six major African educational languages:
-
-- Kinyarwanda (`rw`)
-- English (`en`)
-- French (`fr`)
-- Swahili (`sw`)
-- Hausa (`ha`)
-- Arabic (`ar`, with automatic right-to-left layout)
-
-The locale selector in the header switches the entire UI. Missing translations
-fall back to English.
+The locale selector in the header switches the entire UI. Only Kinyarwanda (`rw`)
+and English (`en`) are fully verified for production use. Other locales may be
+partial and fall back to English.
 
 ## Deployment guide
+
+Render deployment: run `npm run build`, then start with `npm start`. The server
+listens on `PORT` (default `8787`).
+
+Local classroom Wi-Fi: run `npm start` on a laptop connected to the classroom
+Wi-Fi. Other devices on the same network open the printed LAN IP on port `8787`.
 
 1. Install dependencies: `npm install`
 2. Build the PWA: `npm run build`
