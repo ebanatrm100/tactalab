@@ -467,7 +467,18 @@ function checkAuthCsrf(req) {
       const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
         .split(',')[0]
         .trim();
-      if (!host || originUrl.host !== host) {
+      if (!host) return { status: 403, error: 'origin-mismatch' };
+      const sameHost = originUrl.host === host;
+      // The Vite dev proxy changes Host to localhost:8787 while the browser
+      // Origin stays on localhost:5173. Loopback-to-loopback is still local.
+      let localDevProxy = false;
+      if (!sameHost) {
+        const hostUrl = new URL(`${originUrl.protocol}//${host}`);
+        const originHostname = String(originUrl.hostname).replace(/^\[|\]$/g, '');
+        const targetHostname = String(hostUrl.hostname).replace(/^\[|\]$/g, '');
+        localDevProxy = isLoopbackIp(originHostname) && isLoopbackIp(targetHostname);
+      }
+      if (!sameHost && !localDevProxy) {
         return { status: 403, error: 'origin-mismatch' };
       }
     } catch {

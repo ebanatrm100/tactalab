@@ -67,8 +67,8 @@ function DefaultLoginChooser({ invalidPortal }: { invalidPortal?: string }) {
     setBusy(true);
     try {
       const result = await login(email.trim(), password);
-      if (result) {
-        setError(result === 'wrongCredentials' ? t('wrongCredentials') : result);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
       navigate('/dashboard', { replace: true });

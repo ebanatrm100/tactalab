@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PortalCredentialForm } from './PortalCredentialForm';
+import { InitialBootstrapCard } from './InitialBootstrapCard';
 
 type SchoolRoleChoice = 'teacher' | 'director';
 
@@ -31,6 +32,7 @@ export function SchoolPortalEntry() {
       submitLabel="Sign in to School Portal"
       beforeFields={
         <div className="mb-6 space-y-5">
+          {roleChoice === 'director' ? <InitialBootstrapCard role="director" /> : null}
           <fieldset>
             <legend className="text-sm font-black" style={{ color: '#142E40' }}>
               Step 1: Select your role

@@ -30,7 +30,6 @@ import {
   hashPassword,
   randomId,
   randomSalt,
-  verifyPassword,
 } from '../lib/crypto';
 import {
   clearOutbox,
@@ -56,12 +55,24 @@ import {
 import { getDeviceId, pushOutbox } from '../lib/sync';
 import { tts } from '../lib/speech';
 import { loadServerNativeClips } from '../lib/kinyarwandaTts';
+import {
+  clearOfflineSession,
+  fetchServerSession,
+  loadValidOfflineSession,
+  loginWithServer,
+  logoutFromServer,
+  saveOfflineSession,
+} from '../lib/authClient';
 
 export interface Toast {
   id: string;
   message: string;
   kind: 'info' | 'success' | 'error' | 'flash';
 }
+
+export type LoginResult =
+  | { ok: true; user: User }
+  | { ok: false; error: string };
 
 export interface StudentInput {
   id?: string;
@@ -89,6 +100,7 @@ interface AppContextValue {
   progress: ProgressRecord[];
   mediaClips: MediaClip[];
   sessionUser: User | null;
+  isOfflineSession: boolean;
   effectiveRole: Role | null;
   activeStudent: Student | null;
   previewStudentId: string | null;
@@ -100,7 +112,11 @@ interface AppContextValue {
   lessonsForUser: Lesson[];
   notify: (message: string, kind?: Toast['kind']) => void;
   dismissToast: (id: string) => void;
-  login: (email: string, password: string) => Promise<string | null>;
+  login: (
+    email: string,
+    password: string,
+    options?: { portal?: string; schoolCode?: string },
+  ) => Promise<LoginResult>;
   logout: () => void;
   setA11y: (patch: Partial<A11yProfile>) => void;
   setMode: (mode: Mode) => void;
@@ -139,7 +155,61 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const SESSION_KEY = 'session';
+const SERVER_ROLES: Role[] = [
+  'teacher',
+  'director',
+  'student',
+  'org_admin',
+  'org_member',
+  'developer',
+  'parent',
+  'sneco',
+];
+
+function normalizeServerUser(raw: {
+  id?: unknown;
+  name?: unknown;
+  email?: unknown;
+  role?: unknown;
+  avatar?: unknown;
+  studentId?: unknown;
+  childIds?: unknown;
+}): User {
+  const role = SERVER_ROLES.includes(raw.role as Role) ? (raw.role as Role) : 'teacher';
+  const email = typeof raw.email === 'string' ? raw.email : '';
+  const fallbackName = email ? email.split('@')[0] : 'TACTALAB User';
+  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : fallbackName;
+  const defaultAvatar =
+    role === 'teacher' || role === 'director' || role === 'sneco'
+      ? '👩🏾‍🏫'
+      : role === 'student'
+        ? '🧑🏾'
+        : role === 'parent'
+          ? '👨🏾‍👧🏾'
+          : '👤';
+  const avatar =
+    typeof raw.avatar === 'string' && raw.avatar ? raw.avatar : defaultAvatar;
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : `server-${email || name}`,
+    name,
+    email,
+    role,
+    passwordHash: '',
+    salt: '',
+    avatar,
+    ...(typeof raw.studentId === 'string' && raw.studentId ? { studentId: raw.studentId } : {}),
+    ...(Array.isArray(raw.childIds)
+      ? { childIds: raw.childIds.filter((item): item is string => typeof item === 'string') }
+      : {}),
+  };
+}
+
+function mergeUser(current: User[], user: User): User[] {
+  const exists = current.some((candidate) => candidate.id === user.id);
+  return exists
+    ? current.map((candidate) => (candidate.id === user.id ? user : candidate))
+    : [...current, user];
+}
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -149,7 +219,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [progress, setProgress] = useState<ProgressRecord[]>([]);
   const [mediaClips, setMediaClips] = useState<MediaClip[]>([]);
-  const [sessionUserId, setSessionUserId] = useState<string | null>(null);
+  const [sessionUserState, setSessionUserState] = useState<User | null>(null);
+  const [isOfflineSession, setIsOfflineSession] = useState(false);
   const [previewStudentId, setPreviewStudentId] = useState<string | null>(null);
   const [a11y, setA11yState] = useState<A11yProfile>(defaultProfile('standard'));
   const [sync, setSync] = useState<SyncState>({ status: 'pending', pending: 0, lastSyncAt: null });
@@ -158,10 +229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const syncTimer = useRef<number | null>(null);
   const booted = useRef(false);
 
-  const sessionUser = useMemo(
-    () => users.find((user) => user.id === sessionUserId) ?? null,
-    [users, sessionUserId],
-  );
+  const sessionUser = sessionUserState;
 
   const previewStudent = useMemo(
     () => (previewStudentId ? students.find((student) => student.id === previewStudentId) ?? null : null),
@@ -228,18 +296,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
           });
         });
 
-        const session = await readKv<{ userId: string }>(SESSION_KEY);
-        const restoredUser = session ? db.users.find((user) => user.id === session.userId) : null;
-        if (restoredUser) {
-          setSessionUserId(restoredUser.id);
+        const serverSession = await fetchServerSession();
+        let bootUser: User | null = null;
+        if ('offline' in serverSession) {
+          const cached = loadValidOfflineSession();
+          if (cached) {
+            bootUser = normalizeServerUser(cached.user);
+            setIsOfflineSession(true);
+          } else {
+            setIsOfflineSession(false);
+          }
+        } else if (serverSession.authenticated && serverSession.user) {
+          bootUser = normalizeServerUser(serverSession.user);
+          saveOfflineSession(bootUser);
+          setIsOfflineSession(false);
+        } else {
+          clearOfflineSession();
+          setIsOfflineSession(false);
+        }
+
+        if (bootUser) {
+          setSessionUserState(bootUser);
+          setUsers((current) => mergeUser(current, bootUser as User));
+          const student = bootUser.studentId
+            ? db.students.find((s) => s.id === bootUser?.studentId)
+            : undefined;
           const key =
-            restoredUser.role === 'student'
-              ? `student:${db.students.find((s) => s.id === restoredUser.studentId)?.id ?? ''}`
-              : `user:${restoredUser.id}`;
-          const student = db.students.find((s) => s.id === restoredUser.studentId);
+            bootUser.role === 'student' && student
+              ? `student:${student.id}`
+              : `user:${bootUser.id}`;
           const stored = await readKv<A11yProfile>(`${key}:a11y`);
           setA11yState(student?.a11y ?? stored ?? defaultProfile('standard'));
         } else {
+          setSessionUserState(null);
           const stored = await readKv<A11yProfile>('guest:a11y');
           if (stored) setA11yState(stored);
         }
@@ -452,34 +541,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /* Auth                                                              */
   /* ---------------------------------------------------------------- */
   const login = useCallback(
-    async (email: string, password: string): Promise<string | null> => {
-      const normalized = email.trim().toLowerCase();
-      const user = users.find((candidate) => candidate.email.toLowerCase() === normalized);
-      if (!user) return 'wrongCredentials';
-      const ok = await verifyPassword(password, user.salt, user.passwordHash);
-      if (!ok) return 'wrongCredentials';
+    async (
+      email: string,
+      password: string,
+      options?: { portal?: string; schoolCode?: string },
+    ): Promise<LoginResult> => {
+      const result = await loginWithServer({
+        identifier: email.trim(),
+        password,
+        portal: options?.portal,
+        schoolCode: options?.schoolCode,
+      });
+      if (!result.ok) {
+        return { ok: false, error: result.message };
+      }
+      const user = normalizeServerUser(result.user);
       tts.stop();
-      setSessionUserId(user.id);
+      setSessionUserState(user);
+      setUsers((current) => mergeUser(current, user));
       setPreviewStudentId(null);
-      await writeKv(SESSION_KEY, { userId: user.id });
+      setIsOfflineSession(false);
+      saveOfflineSession(user);
       const student = students.find((item) => item.id === user.studentId) ?? null;
       const stored = await readKv<A11yProfile>(
         `${student ? `student:${student.id}` : `user:${user.id}`}:a11y`,
       );
       setA11yState(student?.a11y ?? stored ?? defaultProfile('standard'));
-      return null;
+      return { ok: true, user };
     },
-    [students, users],
+    [students],
   );
 
   const logout = useCallback(() => {
     tts.stop();
-    setSessionUserId(null);
+    clearOfflineSession();
+    void logoutFromServer();
+    setSessionUserState(null);
+    setIsOfflineSession(false);
     setPreviewStudentId(null);
     void readKv<A11yProfile>('guest:a11y').then((stored) => {
       setA11yState(stored ?? defaultProfile('standard'));
     });
-    void writeKv(SESSION_KEY, null);
   }, []);
 
   const viewAsStudent = useCallback(
@@ -498,10 +600,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const exitPreview = useCallback(() => {
     tts.stop();
     setPreviewStudentId(null);
-    void readKv<A11yProfile>(`user:${sessionUserId}:a11y`).then((stored) => {
+    void readKv<A11yProfile>(`user:${sessionUserState?.id ?? ''}:a11y`).then((stored) => {
       setA11yState(stored ?? defaultProfile('standard'));
     });
-  }, [sessionUserId]);
+  }, [sessionUserState?.id]);
 
   /* ---------------------------------------------------------------- */
   /* Data mutations                                                    */
@@ -865,7 +967,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setProgress(db.progress);
     setMediaClips(await loadMediaClips());
     sensitiveCache.current.clear();
-    setSessionUserId(null);
+    clearOfflineSession();
+    setSessionUserState(null);
+    setIsOfflineSession(false);
     setPreviewStudentId(null);
     setA11yState(defaultProfile('standard'));
     setSync({ status: 'pending', pending: 0, lastSyncAt: null });
@@ -900,6 +1004,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     progress,
     mediaClips,
     sessionUser,
+    isOfflineSession,
     effectiveRole,
     activeStudent,
     previewStudentId,

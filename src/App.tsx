@@ -14,6 +14,8 @@ import { LanguagePacks } from './pages/LanguagePacks';
 import { LessonReader } from './pages/LessonReader';
 import { Lessons } from './pages/Lessons';
 import { Login } from './pages/Login';
+import { AccountActivationPage } from './pages/AccountActivationPage';
+import { AccountRecoveryPage } from './pages/AccountRecoveryPage';
 import { ProgressPage } from './pages/Progress';
 import { Settings } from './pages/Settings';
 import { Students } from './pages/Students';
@@ -88,6 +90,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<PublicRoute><HomePage /></PublicRoute>} />
       <Route path="/login" element={<Login />} />
+      <Route path="/activate" element={<AccountActivationPage />} />
+      <Route path="/recovery" element={<AccountRecoveryPage />} />
       <Route path="/portal/school" element={<Login />} />
       <Route path="/portal/student" element={<Login />} />
       <Route path="/portal/organization" element={<Login />} />

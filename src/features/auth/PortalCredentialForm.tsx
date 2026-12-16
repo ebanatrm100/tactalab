@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useApp, useT } from '../../state/AppContext';
 import type { PortalId } from '../../lib/portals';
 import { PortalAuthLayout } from './PortalAuthLayout';
@@ -41,7 +41,7 @@ export function PortalCredentialForm({
   notice,
   submitLabel = 'Sign in',
 }: PortalCredentialFormProps) {
-  const { login, logout, users } = useApp();
+  const { login, logout } = useApp();
   const t = useT();
   const navigate = useNavigate();
   const [code, setCode] = useState('');
@@ -64,22 +64,17 @@ export function PortalCredentialForm({
       return;
     }
 
-    const normalized = identifier.trim().toLowerCase();
-    const account = users.find((candidate) => candidate.email.toLowerCase() === normalized);
-    if (account && !canRoleEnterPortal(portalId, account.role)) {
-      setError(portalMismatchMessage(portalId));
-      return;
-    }
-
     setBusy(true);
     try {
-      const result = await login(identifier.trim(), password);
-      if (result) {
-        setError(result === 'wrongCredentials' ? t('wrongCredentials') : result);
+      const result = await login(identifier.trim(), password, {
+        portal: portalId,
+        schoolCode: code.trim() || undefined,
+      });
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-      const signedIn = users.find((candidate) => candidate.email.toLowerCase() === normalized);
-      if (!signedIn || !canRoleEnterPortal(portalId, signedIn.role)) {
+      if (!canRoleEnterPortal(portalId, result.user.role)) {
         logout();
         setError(portalMismatchMessage(portalId));
         return;
@@ -187,6 +182,23 @@ export function PortalCredentialForm({
           {busy ? t('loading') : submitLabel}
         </button>
       </form>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <Link
+          to="/activate"
+          className="font-bold underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+          style={{ color: '#0D8278' }}
+        >
+          Activate Account
+        </Link>
+        <Link
+          to="/recovery"
+          className="font-bold underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+          style={{ color: '#0D8278' }}
+        >
+          Recover Account
+        </Link>
+      </div>
     </PortalAuthLayout>
   );
 }
