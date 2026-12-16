@@ -149,6 +149,7 @@ export function toSafeUser(user) {
   if (user.studentId) safe.studentId = user.studentId;
   if (Array.isArray(user.childIds)) safe.childIds = [...user.childIds];
   if (Array.isArray(user.linkedStudentIds)) safe.linkedStudentIds = [...user.linkedStudentIds];
+  if (user.developerRole) safe.developerRole = user.developerRole;
   if (user.platformAdmin === true) safe.platformAdmin = true;
   if (user.isPlatformAdmin === true) safe.isPlatformAdmin = true;
   if (Array.isArray(user.capabilities)) safe.capabilities = [...user.capabilities];
@@ -368,6 +369,7 @@ export function initializePortalAccount(db, input = {}, options = {}) {
   const organizationId = isOrganizationPortal
     ? String(input.organizationId ?? '').trim() || 'org-default'
     : null;
+  const isTactaPortal = config.portal === 'tacta';
   const user = {
     id: randomId('u'),
     name,
@@ -378,6 +380,9 @@ export function initializePortalAccount(db, input = {}, options = {}) {
     schoolId,
     schoolCode: schoolId,
     organizationId,
+    ...(isTactaPortal
+      ? { developerRole: 'platform_admin', capabilities: ['platform_admin'] }
+      : {}),
     status: 'active',
     passwordHash: hashed.hash,
     passwordSalt: hashed.salt,
@@ -503,6 +508,8 @@ export function createProvisionedUser(db, input = {}, options = {}) {
     schoolId: input.schoolId ?? input.schoolCode ?? null,
     schoolCode: input.schoolCode ?? input.schoolId ?? null,
     organizationId: input.organizationId ?? null,
+    ...(input.developerRole ? { developerRole: input.developerRole } : {}),
+    ...(Array.isArray(input.capabilities) ? { capabilities: [...input.capabilities] } : {}),
     status: 'pending_activation',
     passwordHash: null,
     passwordSalt: null,

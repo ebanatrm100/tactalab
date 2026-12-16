@@ -54,6 +54,13 @@ import {
   getOrganizationReport,
   provisionOrganizationMember,
 } from './organizations/orgService.mjs';
+import {
+  getTactaAuditLogs,
+  getTactaOverview,
+  getTactaTeam,
+  provisionDeveloper,
+  updateDeveloper,
+} from './tacta/tactaService.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.TACTALAB_DATA_DIR
@@ -1198,6 +1205,134 @@ async function handleOrganizationRoute(req, res, url, clientIp) {
   }
 }
 
+async function handleTactaRoute(req, res, url, clientIp) {
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+  const isTactaPath =
+    pathname === '/api/tacta/overview' ||
+    pathname === '/api/tacta/team' ||
+    pathname === '/api/tacta/developers/provision' ||
+    pathname === '/api/tacta/developers/update' ||
+    pathname === '/api/tacta/audit-logs';
+  if (!isTactaPath) return false;
+
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    const csrf = checkAuthCsrf(req);
+    if (csrf) {
+      sendJson(res, csrf.status, { ok: false, error: csrf.error });
+      return true;
+    }
+  }
+
+  const db = await readDb();
+  const auth = authenticateRequest(db, req);
+  if (!auth) {
+    sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+    return true;
+  }
+  const actor = auth.user;
+
+  const methodNotAllowed = () => {
+    sendJson(res, 405, { ok: false, error: 'method-not-allowed' });
+    return true;
+  };
+
+  try {
+    if (pathname === '/api/tacta/overview') {
+      if (method !== 'GET') return methodNotAllowed();
+      sendJson(
+        res,
+        200,
+        getTactaOverview(db, actor, { storageMode: pgPool ? 'postgres' : 'json-file' }),
+      );
+      return true;
+    }
+
+    if (pathname === '/api/tacta/team') {
+      if (method !== 'GET') return methodNotAllowed();
+      sendJson(res, 200, getTactaTeam(db, actor));
+      return true;
+    }
+
+    if (pathname === '/api/tacta/developers/provision') {
+      if (method !== 'POST') return methodNotAllowed();
+      const body = await parseBody(req);
+      const result = provisionDeveloper(db, actor, body, { ip: clientIp });
+      if (!result.ok) {
+        sendJson(res, result.status || 400, {
+          ok: false,
+          error: result.error,
+          message: result.message,
+        });
+        return true;
+      }
+      appendAuditEntry(db, {
+        action: 'TACTA_DEVELOPER_PROVISIONED',
+        actorId: actor.id,
+        actorName: actor.name,
+        role: actor.role,
+        entityType: 'user',
+        entityId: result.developer.id,
+        detail: `Provisioned developer ${result.developer.id} with role ${result.developer.developerRole}`,
+        portal: 'tacta',
+        ip: clientIp,
+      });
+      await writeDb(db);
+      sendJson(res, result.status || 201, result);
+      return true;
+    }
+
+    if (pathname === '/api/tacta/developers/update') {
+      if (method !== 'POST') return methodNotAllowed();
+      const body = await parseBody(req);
+      const result = updateDeveloper(db, actor, body, { ip: clientIp });
+      if (!result.ok) {
+        sendJson(res, result.status || 400, {
+          ok: false,
+          error: result.error,
+          message: result.message,
+        });
+        return true;
+      }
+      appendAuditEntry(db, {
+        action: 'TACTA_DEVELOPER_UPDATED',
+        actorId: actor.id,
+        actorName: actor.name,
+        role: actor.role,
+        entityType: 'user',
+        entityId: result.developer.id,
+        detail: `Updated developer ${result.developer.id}: role=${result.developer.developerRole}, status=${result.developer.status}`,
+        portal: 'tacta',
+        ip: clientIp,
+      });
+      await writeDb(db);
+      sendJson(res, 200, result);
+      return true;
+    }
+
+    if (pathname === '/api/tacta/audit-logs') {
+      if (method !== 'GET') return methodNotAllowed();
+      sendJson(res, 200, getTactaAuditLogs(db, actor));
+      return true;
+    }
+
+    sendJson(res, 404, { ok: false, error: 'not-found' });
+    return true;
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      sendAuthzError(res, error);
+    } else if (error instanceof Error && error.message === 'invalid-json') {
+      sendJson(res, 400, { ok: false, error: 'invalid-json' });
+    } else if (error instanceof Error && error.message === 'payload-too-large') {
+      sendJson(res, 413, { ok: false, error: 'payload-too-large' });
+    } else {
+      console.error('[tacta] request failed:', error instanceof Error ? error.message : error);
+      sendJson(res, 500, { ok: false, error: 'tacta-request-failed' });
+    }
+    return true;
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   applySecurityHeaders(res);
   const clientIp = String(req.socket?.remoteAddress || 'unknown');
@@ -1241,6 +1376,11 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname.startsWith('/api/organizations/')) {
     const handled = await handleOrganizationRoute(req, res, url, clientIp);
+    if (handled) return;
+  }
+
+  if (url.pathname.startsWith('/api/tacta/')) {
+    const handled = await handleTactaRoute(req, res, url, clientIp);
     if (handled) return;
   }
 

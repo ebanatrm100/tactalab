@@ -8,6 +8,7 @@ import { TeacherClassWorkspace } from '../features/portals/school/TeacherClassWo
 import { StudentWorkspaceSection } from '../features/portals/student/StudentWorkspaceSection';
 import { ParentWorkspacePage } from '../features/portals/parent/ParentWorkspacePage';
 import { OrganizationWorkspacePage } from '../features/portals/organizations/OrganizationWorkspacePage';
+import { TactaWorkspacePage } from '../features/portals/tacta/TactaWorkspacePage';
 
 export function Dashboard() {
   const { sessionUser, effectiveRole, activeStudent, lessonsForUser, students, progress, accessibleStudents, grantParentalConsent } =
@@ -172,6 +173,14 @@ export function Dashboard() {
           </p>
         </section>
         <OrganizationWorkspacePage />
+      </div>
+    );
+  }
+
+  if (effectiveRole === 'developer') {
+    return (
+      <div className="space-y-6">
+        <TactaWorkspacePage />
       </div>
     );
   }

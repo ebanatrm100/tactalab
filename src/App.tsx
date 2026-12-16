@@ -28,6 +28,7 @@ import { TeacherClassWorkspace } from './features/portals/school/TeacherClassWor
 import { StudentWorkspaceSection } from './features/portals/student/StudentWorkspaceSection';
 import { ParentWorkspacePage } from './features/portals/parent/ParentWorkspacePage';
 import { OrganizationWorkspacePage } from './features/portals/organizations/OrganizationWorkspacePage';
+import { TactaWorkspacePage } from './features/portals/tacta/TactaWorkspacePage';
 import { useApp } from './state/AppContext';
 
 function Booting() {
@@ -133,6 +134,7 @@ export default function App() {
         <Route path="/portal/student/workspace" element={<Guarded><StudentWorkspaceSection /></Guarded>} />
         <Route path="/portal/parent/workspace" element={<Guarded><ParentWorkspacePage /></Guarded>} />
         <Route path="/portal/organization/workspace" element={<Guarded><OrganizationWorkspacePage /></Guarded>} />
+        <Route path="/portal/tacta/workspace" element={<Guarded><TactaWorkspacePage /></Guarded>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

@@ -75,6 +75,12 @@ export function Shell() {
         icon: '🏛',
         roles: ['org_admin', 'org_member'],
       },
+      {
+        to: '/portal/tacta/workspace',
+        label: 'TACTA Console',
+        icon: '🛠',
+        roles: ['developer'],
+      },
       { to: '/lessons', label: t('lessons'), icon: '📚' },
       { to: '/toolkit', label: t('toolkit'), icon: '🎒' },
       { to: '/studio', label: t('studio'), icon: '✍🏾' },
