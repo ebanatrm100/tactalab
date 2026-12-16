@@ -10,6 +10,8 @@ export interface Portal {
   icon: ReactNode;
   iconBg: string;
   iconInk: string;
+  accent: string;
+  hoverBorder: string;
   fullWidth?: boolean;
 }
 
@@ -21,9 +23,16 @@ export function PortalCard({ portal }: PortalCardProps) {
   return (
     <Link
       to={portal.href}
-      className={`portal-card group flex h-full flex-col gap-3 rounded-2xl border border-[#D9E3E6] bg-surface p-6 shadow-[0_1px_0_rgba(20,46,64,0.04)] transition duration-150 ease-out hover:-translate-y-0.5 hover:border-[#0D8278] hover:shadow-[0_10px_24px_-18px_rgba(13,130,120,0.6)] ${
+      className={`portal-card group flex h-full flex-col gap-3 rounded-2xl border bg-[#FFFFFF] p-6 shadow-[0_1px_0_rgba(20,46,64,0.04)] transition duration-150 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-18px_rgba(20,46,64,0.35)] ${
         portal.fullWidth ? 'md:col-span-2' : ''
       }`}
+      style={{ borderColor: '#D9E3E6', borderTop: `4px solid ${portal.accent}` }}
+      onMouseEnter={(event) => {
+        event.currentTarget.style.borderColor = portal.hoverBorder;
+      }}
+      onMouseLeave={(event) => {
+        event.currentTarget.style.borderColor = '#D9E3E6';
+      }}
       aria-label={`${portal.action}: ${portal.title}`}
     >
       <span
@@ -33,9 +42,12 @@ export function PortalCard({ portal }: PortalCardProps) {
       >
         {portal.icon}
       </span>
-      <span className="text-lg font-black text-[#142E40]">{portal.title}</span>
+      <span className="text-lg font-black text-[#203746]">{portal.title}</span>
       <span className="text-sm text-[#536773]">{portal.description}</span>
-      <span className="mt-auto inline-flex items-center gap-2 font-bold text-[#0D8278]">
+      <span
+        className="mt-auto inline-flex items-center gap-2 font-bold"
+        style={{ color: portal.iconInk }}
+      >
         {portal.action}
         <span
           aria-hidden="true"

@@ -43,6 +43,21 @@ export const PORTAL_META: Record<PortalId, PortalMeta> = {
 
 export const PORTAL_ORDER: PortalId[] = ['school', 'student', 'organization', 'tacta', 'parent'];
 
+export interface PortalAccent {
+  accent: string;
+  iconTint: string;
+  iconInk: string;
+  hoverBorder: string;
+}
+
+export const PORTAL_ACCENTS: Record<PortalId, PortalAccent> = {
+  school: { accent: '#142E40', iconTint: '#EBF1F5', iconInk: '#142E40', hoverBorder: '#142E40' },
+  student: { accent: '#0D8278', iconTint: '#E6F5F3', iconInk: '#0D8278', hoverBorder: '#0D8278' },
+  organization: { accent: '#1D4E89', iconTint: '#EAF1FA', iconInk: '#1D4E89', hoverBorder: '#1D4E89' },
+  tacta: { accent: '#0F5C6E', iconTint: '#E7F4F6', iconInk: '#0F5C6E', hoverBorder: '#0F5C6E' },
+  parent: { accent: '#D99B26', iconTint: '#FDF6EA', iconInk: '#8C5319', hoverBorder: '#B87A1E' },
+};
+
 const PORTAL_ROLES: Record<PortalId, Role[]> = {
   school: ['teacher', 'director', 'sneco'],
   student: ['student'],

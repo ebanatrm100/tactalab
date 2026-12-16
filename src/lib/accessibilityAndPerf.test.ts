@@ -39,6 +39,25 @@ describe('Phase 12 WCAG 2.2 contrast', () => {
       ['#FFE600', '#000000'],
     ]);
   });
+
+  it('keeps portal accent text/icon colours above AA on white', () => {
+    for (const color of ['#142E40', '#0D8278', '#1D4E89', '#0F5C6E', '#8C5319']) {
+      expect(contrastRatio(color, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps portal accent colours above AA on their soft tint backgrounds', () => {
+    const pairs: Array<[string, string]> = [
+      ['#142E40', '#EBF1F5'],
+      ['#1D4E89', '#EAF1FA'],
+      ['#0F5C6E', '#E7F4F6'],
+      ['#8C5319', '#FDF6EA'],
+    ];
+    for (const [foreground, background] of pairs) {
+      expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrastRatio('#0D8278', '#E6F5F3')).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('Phase 12 skip-to-main targets', () => {

@@ -15,6 +15,12 @@ export function Login() {
   const params = useParams<{ portalId?: string }>();
   const location = useLocation();
   const searchPortal = new URLSearchParams(location.search).get('portal');
+  if (!params.portalId && searchPortal) {
+    const validated = validatePortalId(searchPortal);
+    if (validated) {
+      return <Navigate to={`/portal/${validated}`} replace />;
+    }
+  }
   const rawPortal = params.portalId ?? searchPortal;
   const portalId = validatePortalId(rawPortal);
 
@@ -118,71 +124,7 @@ function DefaultLoginChooser({ invalidPortal }: { invalidPortal?: string }) {
           </ul>
         </div>
 
-        <div className="border-t pt-6" style={{ borderColor: '#D9E3E6' }}>
-          <h2 className="text-lg font-black" style={{ color: '#142E40' }}>
-            Standard sign-in
-          </h2>
-          <p className="mt-1 text-sm" style={{ color: '#536773' }}>
-            Use the email and password given to you by your school or organization.
-          </p>
-          <form className="mt-4 space-y-4" onSubmit={onSubmit} noValidate>
-            <div>
-              <label className="mb-1 block text-sm font-bold" htmlFor="login-email" style={{ color: '#203746' }}>
-                {t('email')}
-              </label>
-              <input
-                id="login-email"
-                className="min-h-11 w-full rounded-xl border px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
-                style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
-                type="email"
-                autoComplete="username"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-                aria-describedby={displayError ? 'portal-auth-error' : undefined}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-bold" htmlFor="login-password" style={{ color: '#203746' }}>
-                {t('password')}
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="login-password"
-                  className="min-h-11 w-full rounded-xl border px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
-                  style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  aria-describedby={displayError ? 'portal-auth-error' : undefined}
-                />
-                <button
-                  type="button"
-                  className="btn btn-secondary shrink-0 !min-h-11 !px-3"
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-pressed={showPassword}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  <span aria-hidden="true">{showPassword ? '🙈' : '👁'}</span>
-                </button>
-              </div>
-            </div>
-            <button
-              type="submit"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
-              style={{ background: '#0D8278', color: '#FFFFFF' }}
-              disabled={busy}
-            >
-              {busy ? t('loading') : t('signIn')}
-            </button>
-          </form>
-          <p className="mt-3 text-sm" style={{ color: '#536773' }}>
-            Passwords are hashed with PBKDF2-SHA256 on this device. No passwords are shown on this
-            screen.
-          </p>
-        </div>
+
       </div>
     </PortalAuthLayout>
   );

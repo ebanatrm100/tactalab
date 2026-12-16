@@ -125,10 +125,6 @@ export function Settings() {
             <AdminDatabasePanel />
           </section>
           <section className="card space-y-3">
-            <h2 className="section-title">DPO compliance &amp; breach drill</h2>
-            <DpoCompliancePanel />
-          </section>
-          <section className="card space-y-3">
             <h2 className="section-title">MINEDUC / NESA reporting</h2>
             <MinEducReportPanel />
           </section>
@@ -137,6 +133,13 @@ export function Settings() {
             <FullStateSnapshotPanel />
           </section>
         </>
+      ) : null}
+
+      {sessionUser?.role === 'director' || sessionUser?.role === 'sneco' ? (
+        <section className="card space-y-3">
+          <h2 className="section-title">DPO compliance &amp; breach drill</h2>
+          <DpoCompliancePanel />
+        </section>
       ) : null}
 
       <section className="card space-y-3">

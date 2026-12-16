@@ -296,6 +296,59 @@ export function assignTeacherToClass(db, actor, input = {}) {
   };
 }
 
+function publicStudent(student) {
+  return {
+    id: student.id,
+    name: student.name ?? '',
+    schoolId: student.schoolId ?? null,
+    classId: student.classId ?? null,
+    classLevel: student.classLevel ?? '',
+    gradeLevel: student.gradeLevel ?? student.classLevel ?? '',
+    academicYear: student.academicYear ?? '',
+    enrolmentStatus: student.enrolmentStatus ?? 'active',
+    effectiveDate: student.effectiveDate ?? null,
+  };
+}
+
+export function listSchoolStudents(db, actor, options = {}) {
+  const schoolId = requireActor(actor, SCHOOL_ROLES);
+  const page = Math.max(1, Number(options.page ?? options.pageNumber ?? 1) || 1);
+  const limit = Math.min(200, Math.max(1, Number(options.limit ?? options.pageSize ?? 50) || 50));
+  const q = String(options.q ?? options.query ?? '').trim().toLowerCase();
+  const gradeLevel = String(options.gradeLevel ?? options.grade ?? '').trim().toLowerCase();
+
+  let students = listOf(db.students).filter((student) => sameId(student.schoolId, schoolId));
+  if (q) {
+    students = students.filter((student) => {
+      const haystack = [student.id, student.name, student.classLevel, student.gradeLevel]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }
+  if (gradeLevel) {
+    students = students.filter((student) => {
+      const value = String(student.gradeLevel ?? student.classLevel ?? '').toLowerCase();
+      return value === gradeLevel;
+    });
+  }
+  const total = students.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * limit;
+  const items = students.slice(start, start + limit).map(publicStudent);
+  return {
+    ok: true,
+    schoolId: actor.schoolId,
+    items,
+    total,
+    page: safePage,
+    limit,
+    totalPages,
+  };
+}
+
 export function updateSchoolUserStatus(db, actor, input = {}) {
   const schoolId = requireActor(actor, ADMIN_ROLES);
   if (input.schoolId != null) assertSchoolAccess(actor, input.schoolId);

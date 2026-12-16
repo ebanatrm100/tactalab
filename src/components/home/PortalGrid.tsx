@@ -14,8 +14,10 @@ export const PORTALS: Portal[] = [
         <path d="M9 21v-6h6v6" />
       </svg>
     ),
-    iconBg: '#E6F5F1',
-    iconInk: '#0D8278',
+    iconBg: '#EBF1F5',
+    iconInk: '#142E40',
+    accent: '#142E40',
+    hoverBorder: '#142E40',
   },
   {
     key: 'student',
@@ -29,8 +31,10 @@ export const PORTALS: Portal[] = [
         <path d="M4 21a8 8 0 0 1 16 0" />
       </svg>
     ),
-    iconBg: '#E6F5F1',
+    iconBg: '#E6F5F3',
     iconInk: '#0D8278',
+    accent: '#0D8278',
+    hoverBorder: '#0D8278',
   },
   {
     key: 'organization',
@@ -45,8 +49,10 @@ export const PORTALS: Portal[] = [
         <path d="M3 12h18" />
       </svg>
     ),
-    iconBg: '#E6F5F1',
-    iconInk: '#0D8278',
+    iconBg: '#EAF1FA',
+    iconInk: '#1D4E89',
+    accent: '#1D4E89',
+    hoverBorder: '#1D4E89',
   },
   {
     key: 'tacta',
@@ -60,8 +66,10 @@ export const PORTALS: Portal[] = [
         <polyline points="8 6 2 12 8 18" />
       </svg>
     ),
-    iconBg: '#E6F5F1',
-    iconInk: '#0D8278',
+    iconBg: '#E7F4F6',
+    iconInk: '#0F5C6E',
+    accent: '#0F5C6E',
+    hoverBorder: '#0F5C6E',
   },
   {
     key: 'parent',
@@ -77,8 +85,10 @@ export const PORTALS: Portal[] = [
         <path d="M16 3.13a4 4 0 0 1 0 7.75" />
       </svg>
     ),
-    iconBg: '#E6F5F1',
-    iconInk: '#0D8278',
+    iconBg: '#FDF6EA',
+    iconInk: '#8C5319',
+    accent: '#D99B26',
+    hoverBorder: '#B87A1E',
     fullWidth: true,
   },
 ];

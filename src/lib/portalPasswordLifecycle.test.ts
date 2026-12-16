@@ -78,6 +78,7 @@ describe('portal password lifecycle (HTTP)', () => {
     const port = await getFreePort();
     baseUrl = `http://127.0.0.1:${port}`;
     child = spawn(process.execPath, [SERVER_ENTRY], {
+      // keep portal setup state empty for this lifecycle test
       cwd: path.resolve(__dirname, '../..'),
       env: {
         ...process.env,
@@ -85,6 +86,7 @@ describe('portal password lifecycle (HTTP)', () => {
         TACTALAB_DATA_DIR: tempDir,
         TACTALAB_SYNC_TOKEN: '',
         TACTALAB_FORCE_OFFLINE: '1',
+        TACTALAB_SEED_ACCOUNTS: '0',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

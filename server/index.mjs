@@ -12,6 +12,7 @@ import {
   changeUserPassword,
   confirmPasswordRecovery,
   createProvisionedUser,
+  ensureSeededAccounts,
   getPortalSetupStatus,
   initializePortalAccount,
   listUsers,
@@ -34,6 +35,7 @@ import {
   assignTeacherToClass,
   getSchoolOverview,
   listSchoolClasses,
+  listSchoolStudents,
   updateSchoolUserStatus,
   upsertSchoolClass,
 } from './school/schoolService.mjs';
@@ -55,10 +57,16 @@ import {
   provisionOrganizationMember,
 } from './organizations/orgService.mjs';
 import {
+  createOrganization,
+  createSchool,
   getTactaAuditLogs,
   getTactaOverview,
   getTactaTeam,
+  listOrganizations,
+  listPendingDevelopers,
+  listSchools,
   provisionDeveloper,
+  setupDeveloperPassword,
   updateDeveloper,
 } from './tacta/tactaService.mjs';
 import {
@@ -256,8 +264,10 @@ async function synthesizeKinyarwanda(text) {
   throw new Error(lastError);
 }
 
+let writeDbQueue = Promise.resolve();
 async function writeDb(db) {
-  const pool = await getPgPool();
+  const run = async () => {
+    const pool = await getPgPool();
   if (pool) {
     try {
       await pool.query(
@@ -286,6 +296,10 @@ async function writeDb(db) {
     await fs.copyFile(tmp, DB_FILE);
     await fs.unlink(tmp).catch(() => undefined);
   }
+  };
+  const result = writeDbQueue.then(() => run(), () => run());
+  writeDbQueue = result.then(() => undefined, () => undefined);
+  return result;
 }
 
 async function readDb() {
@@ -845,6 +859,7 @@ async function handleSchoolRoute(req, res, url, clientIp) {
   const method = req.method || 'GET';
   const isSchoolPath =
     pathname === '/api/school/overview' ||
+    pathname === '/api/school/students' ||
     pathname === '/api/school/classes' ||
     pathname === '/api/school/assign-teacher' ||
     pathname === '/api/school/user-status' ||
@@ -899,6 +914,17 @@ async function handleSchoolRoute(req, res, url, clientIp) {
   try {
     if (pathname === '/api/school/overview' && method === 'GET') {
       const result = getSchoolOverview(db, actor);
+      sendJson(res, 200, result);
+      return true;
+    }
+
+    if (pathname === '/api/school/students' && method === 'GET') {
+      const result = listSchoolStudents(db, actor, {
+        page: url.searchParams.get('page'),
+        limit: url.searchParams.get('limit'),
+        q: url.searchParams.get('q'),
+        gradeLevel: url.searchParams.get('gradeLevel'),
+      });
       sendJson(res, 200, result);
       return true;
     }
@@ -1326,8 +1352,44 @@ async function handleTactaRoute(req, res, url, clientIp) {
     pathname === '/api/tacta/team' ||
     pathname === '/api/tacta/developers/provision' ||
     pathname === '/api/tacta/developers/update' ||
+    pathname === '/api/tacta/developers/pending-setup' ||
+    pathname === '/api/tacta/developers/setup-password' ||
+    pathname === '/api/tacta/schools' ||
+    pathname === '/api/tacta/organizations' ||
     pathname === '/api/tacta/audit-logs';
   if (!isTactaPath) return false;
+
+  const db = await readDb();
+
+  // Pending developer setup list is public (developers have no password yet).
+  if (pathname === '/api/tacta/developers/pending-setup' && method === 'GET') {
+    sendJson(res, 200, { ok: true, developers: listPendingDevelopers(db) });
+    return true;
+  }
+
+  // Individual developer password setup is public for pending developers.
+  if (pathname === '/api/tacta/developers/setup-password' && method === 'POST') {
+    const body = await parseBody(req);
+    const result = setupDeveloperPassword(db, body, { ip: clientIp });
+    if (!result.ok) {
+      sendJson(res, result.status || 400, { ok: false, error: result.error, message: result.message });
+      return true;
+    }
+    appendAuditEntry(db, {
+      action: 'TACTA_DEVELOPER_PASSWORD_SET',
+      actorId: result.developer.id,
+      actorName: result.developer.name,
+      role: 'developer',
+      entityType: 'user',
+      entityId: result.developer.id,
+      detail: 'Individual developer password set',
+      portal: 'tacta',
+      ip: clientIp,
+    });
+    await writeDb(db);
+    sendJson(res, 200, result);
+    return true;
+  }
 
   if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
     const csrf = checkAuthCsrf(req);
@@ -1337,7 +1399,6 @@ async function handleTactaRoute(req, res, url, clientIp) {
     }
   }
 
-  const db = await readDb();
   const auth = authenticateRequest(db, req);
   if (!auth) {
     sendJson(res, 401, { ok: false, error: 'unauthenticated' });
@@ -1427,6 +1488,107 @@ async function handleTactaRoute(req, res, url, clientIp) {
       if (method !== 'GET') return methodNotAllowed();
       sendJson(res, 200, getTactaAuditLogs(db, actor));
       return true;
+    }
+
+    // Pending developer setup (no auth required to list names)
+    if (pathname === '/api/tacta/developers/pending-setup') {
+      if (method !== 'GET') return methodNotAllowed();
+      sendJson(res, 200, { ok: true, developers: listPendingDevelopers(db) });
+      return true;
+    }
+
+    if (pathname === '/api/tacta/developers/setup-password') {
+      if (method !== 'POST') return methodNotAllowed();
+      const body = await parseBody(req);
+      const result = setupDeveloperPassword(db, body, { ip: clientIp });
+      if (!result.ok) {
+        sendJson(res, result.status || 400, { ok: false, error: result.error, message: result.message });
+        return true;
+      }
+      appendAuditEntry(db, {
+        action: 'TACTA_DEVELOPER_PASSWORD_SET',
+        actorId: result.developer.id,
+        actorName: result.developer.name,
+        role: 'developer',
+        entityType: 'user',
+        entityId: result.developer.id,
+        detail: 'Individual developer password set',
+        portal: 'tacta',
+        ip: clientIp,
+      });
+      await writeDb(db);
+      sendJson(res, 200, result);
+      return true;
+    }
+
+    if (pathname === '/api/tacta/schools') {
+      if (method === 'GET') {
+        const result = listSchools(db, actor);
+        if (!result.ok) {
+          sendJson(res, result.status || 403, { ok: false, error: result.error, message: result.message });
+          return true;
+        }
+        sendJson(res, 200, result);
+        return true;
+      }
+      if (method === 'POST') {
+        const body = await parseBody(req);
+        const result = createSchool(db, actor, body, { ip: clientIp });
+        if (!result.ok) {
+          sendJson(res, result.status || 400, { ok: false, error: result.error, message: result.message });
+          return true;
+        }
+        appendAuditEntry(db, {
+          action: 'TACTA_SCHOOL_CREATED',
+          actorId: actor.id,
+          actorName: actor.name,
+          role: actor.role,
+          entityType: 'school',
+          entityId: result.school.id,
+          detail: `Created school ${result.school.name}`,
+          portal: 'tacta',
+          ip: clientIp,
+        });
+        await writeDb(db);
+        sendJson(res, result.status || 201, result);
+        return true;
+      }
+      return methodNotAllowed();
+    }
+
+    if (pathname === '/api/tacta/organizations') {
+      if (method === 'GET') {
+        const result = listOrganizations(db, actor);
+        if (!result.ok) {
+          sendJson(res, result.status || 403, { ok: false, error: result.error, message: result.message });
+          return true;
+        }
+        sendJson(res, 200, result);
+        return true;
+      }
+      if (method === 'POST') {
+        const body = await parseBody(req);
+        const result = createOrganization(db, actor, body, { ip: clientIp });
+        if (!result.ok) {
+          sendJson(res, result.status || 400, { ok: false, error: result.error, message: result.message });
+          return true;
+        }
+        appendAuditEntry(db, {
+          action: 'TACTA_ORG_CREATED',
+          actorId: actor.id,
+          actorName: actor.name,
+          role: actor.role,
+          entityType: 'organization',
+          entityId: result.organization.id,
+          detail: `Created organization ${result.organization.name}`,
+          portal: 'tacta',
+          ip: clientIp,
+        });
+        await writeDb(db);
+        sendJson(res, result.status || 201, result);
+        return true;
+      }
+      return methodNotAllowed();
     }
 
     sendJson(res, 404, { ok: false, error: 'not-found' });
@@ -2010,6 +2172,16 @@ const server = http.createServer(async (req, res) => {
 
   sendJson(res, 404, { error: 'not-found' });
 });
+
+try {
+  const startupDb = await readDb();
+  if (process.env.TACTALAB_SEED_ACCOUNTS !== '0' && ensureSeededAccounts(startupDb)) {
+    await writeDb(startupDb);
+    console.log('Seeded default TACTALAB accounts.');
+  }
+} catch (error) {
+  console.error('Account seeding failed:', error instanceof Error ? error.message : error);
+}
 
 server.listen(PORT, '0.0.0.0', '0.0.0.0', () => {
   console.log(`TACTALAB sync + USSD server listening on http://localhost:${PORT}`);

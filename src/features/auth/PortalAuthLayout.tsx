@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../../components/home/BrandLogo';
 import type { PortalId } from '../../lib/portals';
-import { PORTAL_META } from './portalAuth';
+import { PORTAL_ACCENTS, PORTAL_META } from './portalAuth';
 
 interface PortalAuthLayoutProps {
   portalId?: PortalId;
@@ -24,6 +24,12 @@ export function PortalAuthLayout({
   children,
 }: PortalAuthLayoutProps) {
   const meta = portalId ? PORTAL_META[portalId] : null;
+  const accentSet = portalId ? PORTAL_ACCENTS[portalId] : null;
+  const accent = accentSet?.accent ?? '#0D8278';
+  const iconInk = accentSet?.iconInk ?? '#0D8278';
+  const badgeBackground = portalId === 'parent' ? '#FDF6EA' : accent;
+  const badgeColor = portalId === 'parent' ? '#8C5319' : '#FFFFFF';
+  const backLinkColor = portalId === 'parent' ? '#8C5319' : accent;
   const displayBadge = badge ?? meta?.badge ?? 'TACTALAB';
   const displayTitle = title ?? meta?.title ?? 'TACTALAB';
   const displaySubtitle = subtitle ?? meta?.subtitle ?? '';
@@ -48,7 +54,7 @@ export function PortalAuthLayout({
           </Link>
           <span
             className="ml-auto inline-flex min-h-9 items-center rounded-full px-3 text-xs font-black tracking-[0.14em]"
-            style={{ background: '#0D8278', color: '#FFFFFF' }}
+            style={{ background: badgeBackground, color: badgeColor }}
           >
             {displayBadge}
           </span>
@@ -59,14 +65,14 @@ export function PortalAuthLayout({
         <Link
           to="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold no-underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
-          style={{ color: '#0D8278' }}
+          style={{ color: backLinkColor }}
         >
           ← Back to Portal Selection
         </Link>
 
         <section
           className="mt-4 rounded-2xl border p-6 sm:p-8"
-          style={{ background: '#FFFFFF', borderColor: '#D9E3E6' }}
+          style={{ background: '#FFFFFF', borderColor: '#D9E3E6', borderTop: `4px solid ${accent}` }}
         >
           <h1 className="text-2xl font-black sm:text-3xl" style={{ color: '#142E40' }}>
             {displayTitle}

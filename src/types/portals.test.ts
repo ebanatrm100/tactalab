@@ -96,8 +96,10 @@ describe('route authorization', () => {
 
   it('scopes developers to TACTA developer workflows', () => {
     expect(canRoleAccessRoute('developer', '/portal/tacta')).toBe(true);
-    expect(canRoleAccessRoute('developer', '/audit')).toBe(false);
-    expect(canRoleAccessRoute('developer', '/impact')).toBe(false);
+    expect(canRoleAccessRoute('developer', '/audit')).toBe(true);
+    expect(canRoleAccessRoute('developer', '/impact')).toBe(true);
+    expect(canRoleAccessRoute('org_admin', '/impact')).toBe(true);
+    expect(canRoleAccessRoute('org_member', '/impact')).toBe(true);
     expect(canRoleAccessRoute('developer', '/toolkit')).toBe(false);
     expect(canRoleAccessRoute('developer', '/students')).toBe(false);
     expect(canRoleAccessRoute('developer', '/language-packs')).toBe(false);

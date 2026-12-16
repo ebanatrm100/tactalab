@@ -27,10 +27,17 @@ describe('Phase 10 role feature mapping', () => {
     expect(getRoleFeatures('parent')).not.toContain('/studio');
 
     expect(getRoleFeatures('org_admin')).toContain('/portal/organization/workspace');
+    expect(getRoleFeatures('org_admin')).toContain('/impact');
     expect(getRoleFeatures('org_member')).toContain('/portal/organization/workspace');
+    expect(getRoleFeatures('org_member')).toContain('/impact');
 
     expect(getRoleFeatures('developer')).toContain('/portal/tacta/workspace');
+    expect(getRoleFeatures('developer')).toContain('/audit');
+    expect(getRoleFeatures('developer')).toContain('/impact');
     expect(getRoleFeatures('developer')).not.toContain('/portal/school');
+
+    expect(getRoleFeatures('director')).toContain('/studio');
+    expect(getRoleFeatures('director')).toContain('/students');
 
     const groups: Array<keyof typeof ROLE_FEATURES> = [
       'student',

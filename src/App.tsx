@@ -17,6 +17,11 @@ import { StudentWorkspaceSection } from './features/portals/student/StudentWorks
 import { ParentWorkspacePage } from './features/portals/parent/ParentWorkspacePage';
 import { OrganizationWorkspacePage } from './features/portals/organizations/OrganizationWorkspacePage';
 import { TactaWorkspacePage } from './features/portals/tacta/TactaWorkspacePage';
+import { SchoolPortalEntry } from './features/auth/SchoolPortalEntry';
+import { StudentPortalEntry } from './features/auth/StudentPortalEntry';
+import { OrganizationPortalEntry } from './features/auth/OrganizationPortalEntry';
+import { TactaPortalEntry } from './features/auth/TactaPortalEntry';
+import { ParentPortalEntry } from './features/auth/ParentPortalEntry';
 import { useApp } from './state/AppContext';
 
 const Studio = lazy(() => import('./pages/Studio').then((m) => ({ default: m.Studio })));
@@ -106,12 +111,12 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/activate" element={<AccountActivationPage />} />
       <Route path="/recovery" element={<AccountRecoveryPage />} />
-      <Route path="/portal/school" element={<Login />} />
-      <Route path="/portal/student" element={<Login />} />
-      <Route path="/portal/organization" element={<Login />} />
-      <Route path="/portal/tacta" element={<Login />} />
-      <Route path="/portal/parent" element={<Login />} />
-      <Route path="/portal/:portalId" element={<Login />} />
+      <Route path="/portal/school" element={<PublicRoute><SchoolPortalEntry /></PublicRoute>} />
+      <Route path="/portal/student" element={<PublicRoute><StudentPortalEntry /></PublicRoute>} />
+      <Route path="/portal/organization" element={<PublicRoute><OrganizationPortalEntry /></PublicRoute>} />
+      <Route path="/portal/tacta" element={<PublicRoute><TactaPortalEntry /></PublicRoute>} />
+      <Route path="/portal/parent" element={<PublicRoute><ParentPortalEntry /></PublicRoute>} />
+      <Route path="/portal/:portalId" element={<PublicRoute><Login /></PublicRoute>} />
       <Route
         element={
           <Protected>

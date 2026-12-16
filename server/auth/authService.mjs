@@ -83,18 +83,19 @@ export function listUsers(db) {
   return Object.values(db.users).filter(Boolean);
 }
 
-function findUserById(db, id) {
+export function findUserById(db, id) {
   if (!id) return null;
   return listUsers(db).find((user) => user.id === id) ?? null;
 }
 
-function findUserByIdentifier(db, identifier) {
+export function findUserByIdentifier(db, identifier) {
   const normalized = normalizeIdentifier(identifier);
   if (!normalized) return null;
   return (
     listUsers(db).find((user) => {
       if (user.email && normalizeEmail(user.email) === normalized) return true;
       if (user.username && normalizeIdentifier(user.username) === normalized) return true;
+      if (user.name && normalizeIdentifier(user.name) === normalized) return true;
       return false;
     }) ?? null
   );
@@ -771,6 +772,119 @@ export function requestPasswordRecovery(db, params = {}, options = {}) {
     ...(recoveryToken ? { recoveryToken } : {}),
     _changed: changed,
   };
+}
+
+export const TACTA_DEVELOPER_SEEDS = Object.freeze([
+  { id: 'u-dev-regis', name: 'Regis TWIRINGIYIMANA', developerRole: 'platform_admin', capabilities: ['platform_admin'] },
+  { id: 'u-dev-ukundwa', name: 'Ukundwa Narada Glory Blessed', developerRole: 'frontend_eng', capabilities: [] },
+  { id: 'u-dev-uganje', name: 'UGANJE Sangwa Lisa', developerRole: 'backend_eng', capabilities: [] },
+  { id: 'u-dev-shema', name: 'SHEMA Lucky Tristan', developerRole: 'infra_deploy', capabilities: [] },
+  { id: 'u-dev-asifiwe', name: 'Asifiwe Kellia', developerRole: 'qa_accessibility', capabilities: [] },
+]);
+
+function slugifyDeveloperName(name) {
+  return String(name ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.+|\.+/g, '');
+}
+
+export function ensureSeededAccounts(db) {
+  ensureAuthCollections(db);
+  if (!db.students || typeof db.students !== 'object' || Array.isArray(db.students)) {
+    db.students = {};
+  }
+  let changed = false;
+
+  const seedPassword = (password) => hashPassword(password);
+
+  const hasTeacher = listUsers(db).some((u) => u && u.role === 'teacher');
+  // Teacher account
+  if (!hasTeacher && !findUserById(db, 'u-teacher-1') && !findUserByIdentifier(db, 'teacher@tactalab.rw')) {
+    const hashed = seedPassword('Teach123!');
+    addUser(db, {
+      id: 'u-teacher-1',
+      name: 'Marie Claire Uwimana',
+      email: 'teacher@tactalab.rw',
+      role: 'teacher',
+      portal: 'school',
+      schoolId: 'school-mukamira',
+      schoolCode: 'school-mukamira',
+      status: 'active',
+      passwordHash: hashed.hash,
+      passwordSalt: hashed.salt,
+      passwordAlgorithm: hashed.algorithm,
+      avatar: null,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    changed = true;
+  }
+
+  // Student accounts
+  const studentSeeds = [
+    { id: 'u-student-aline', name: 'Aline Uwase', email: 'aline@tactalab.rw', studentId: 's-aline' },
+    { id: 'u-student-eric', name: 'Eric Niyonzima', email: 'eric@tactalab.rw', studentId: 's-eric' },
+    { id: 'u-student-claudine', name: 'Claudine Mukamana', email: 'claudine@tactalab.rw', studentId: 's-claudine' },
+    { id: 'u-student-jb', name: 'Jean Bosco Habimana', email: 'jeanbosco@tactalab.rw', studentId: 's-jb' },
+    { id: 'u-student-keza', name: 'Keza Uwera', email: 'keza@tactalab.rw', studentId: 's-keza' },
+    { id: 'u-student-diane', name: 'Diane Ingabire', email: 'diane@tactalab.rw', studentId: 's-diane' },
+  ];
+  const hasStudent = listUsers(db).some((u) => u && u.role === 'student');
+  const hashedStudent = seedPassword('Learn123!');
+  if (!hasStudent) {
+    for (const seed of studentSeeds) {
+    if (findUserById(db, seed.id) || findUserByIdentifier(db, seed.email)) continue;
+    addUser(db, {
+      id: seed.id,
+      name: seed.name,
+      email: seed.email,
+      role: 'student',
+      portal: 'student',
+      schoolId: 'school-mukamira',
+      studentId: seed.studentId,
+      status: 'active',
+      passwordHash: hashedStudent.hash,
+      passwordSalt: hashedStudent.salt,
+      passwordAlgorithm: hashedStudent.algorithm,
+      avatar: null,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    changed = true;
+    }
+  }
+
+  // Five official TACTA developers (pending individual password setup), only when no
+  // developer accounts exist yet, so existing test fixtures are not disrupted.
+  const hasDevelopers = listUsers(db).some((u) => u && u.role === 'developer');
+  if (!hasDevelopers) {
+    for (const dev of TACTA_DEVELOPER_SEEDS) {
+    if (findUserById(db, dev.id) || findUserByIdentifier(db, dev.name)) continue;
+    const slug = slugifyDeveloperName(dev.name);
+    addUser(db, {
+      id: dev.id,
+      name: dev.name,
+      email: `${slug}@tacta.tactalab`,
+      username: slug,
+      role: 'developer',
+      portal: 'tacta',
+      developerRole: dev.developerRole,
+      capabilities: [...dev.capabilities],
+      status: 'pending_individual_setup',
+      passwordHash: null,
+      passwordSalt: null,
+      passwordAlgorithm: null,
+      avatar: null,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    changed = true;
+    }
+  }
+
+  return changed;
 }
 
 export function confirmPasswordRecovery(db, token, newPassword, options = {}) {

@@ -162,3 +162,19 @@ export function updateTactaDeveloper(
 export function fetchTactaAuditLogs(): Promise<TactaAuditLogsResponse> {
   return requestJson('/api/tacta/audit-logs');
 }
+
+export interface SchoolRecord { id: string; name: string; province?: string; district?: string; sector?: string; schoolCode?: string; }
+export interface OrganizationRecord { id: string; name: string; category?: string; verificationStatus?: string; approvedProgrammes?: string[]; linkedSchoolIds?: string[]; }
+
+export function fetchTactaSchools(): Promise<{ ok: true; schools: SchoolRecord[] }> {
+  return requestJson('/api/tacta/schools');
+}
+export function createTactaSchool(body: Record<string, unknown>): Promise<{ ok: true; school: SchoolRecord; activationToken?: string | null; expiresAt?: string | null }> {
+  return requestJson('/api/tacta/schools', { method: 'POST', body });
+}
+export function fetchTactaOrganizations(): Promise<{ ok: true; organizations: OrganizationRecord[] }> {
+  return requestJson('/api/tacta/organizations');
+}
+export function createTactaOrganization(body: Record<string, unknown>): Promise<{ ok: true; organization: OrganizationRecord; activationToken?: string | null; expiresAt?: string | null }> {
+  return requestJson('/api/tacta/organizations', { method: 'POST', body });
+}

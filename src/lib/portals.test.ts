@@ -26,9 +26,7 @@ const SCHOOL_STAFF_ROUTES = [
   '/licensing',
   '/screening',
   '/cpd',
-  '/audit',
   '/devices',
-  '/impact',
 ];
 
 describe('getPortalForRole', () => {

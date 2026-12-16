@@ -141,6 +141,21 @@ export function canRoleAccessRoute(role: Role, pathname: string): boolean {
 
   if (route === '/toolkit') return TOOLKIT_ROLES.has(role);
 
+  if (route === '/audit') {
+    return role === 'teacher' || role === 'director' || role === 'sneco' || role === 'developer';
+  }
+
+  if (route === '/impact') {
+    return (
+      role === 'teacher' ||
+      role === 'director' ||
+      role === 'sneco' ||
+      role === 'developer' ||
+      role === 'org_admin' ||
+      role === 'org_member'
+    );
+  }
+
   if (SCHOOL_STAFF_ROUTES.some((base) => isPathOrChild(route, base))) {
     return SCHOOL_STAFF_ROLES.has(role);
   }
@@ -224,8 +239,10 @@ export const ROUTE_PERMISSION_MATRIX: ReadonlyArray<{
   { role: 'developer', pathname: '/portal/organization/workspace', allowed: false },
   { role: 'org_member', pathname: '/progress', allowed: true },
   { role: 'org_member', pathname: '/students', allowed: false },
-  { role: 'developer', pathname: '/audit', allowed: false },
-  { role: 'developer', pathname: '/impact', allowed: false },
+  { role: 'developer', pathname: '/audit', allowed: true },
+  { role: 'developer', pathname: '/impact', allowed: true },
+  { role: 'org_admin', pathname: '/impact', allowed: true },
+  { role: 'org_member', pathname: '/impact', allowed: true },
   { role: 'developer', pathname: '/progress', allowed: true },
   { role: 'developer', pathname: '/portal/tacta', allowed: true },
   { role: 'developer', pathname: '/portal/tacta/workspace', allowed: true },

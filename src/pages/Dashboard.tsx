@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { MODE_META } from '../data/modes';
 import { UssdSimulator } from '../components/UssdSimulator';
+import { AdminDatabasePanel } from '../components/AdminDatabasePanel';
+import { DpoCompliancePanel } from '../components/DpoCompliancePanel';
 import { FullStateSnapshotPanel } from '../components/FullStateSnapshotPanel';
 import { MinEducReportPanel } from '../components/MinEducReportPanel';
 import { ClassroomHub } from '../components/ClassroomHub';
@@ -122,6 +124,10 @@ export function Dashboard() {
         </section>
         <ParentWorkspacePage />
         <section className="card space-y-3">
+          <h2 className="section-title">USSD / SMS access preview</h2>
+          <UssdSimulator />
+        </section>
+        <section className="card space-y-3">
           <h2 className="section-title">Home Caregiver Guide</h2>
           <p className="hint">
             Daily home learning steps for out-of-school children with disabilities (English &amp; Kinyarwanda).
@@ -150,6 +156,23 @@ export function Dashboard() {
           </p>
         </section>
         <OrganizationWorkspacePage />
+        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <LaunchCard
+            to="/impact"
+            title="Pan-African Impact Overview"
+            description="Aggregate inclusion reports across organizations."
+          />
+          <LaunchCard
+            to="/progress"
+            title="Progress"
+            description="Track inclusion progress."
+          />
+          <LaunchCard
+            to="/settings"
+            title="Settings &amp; Accessibility"
+            description="Accessibility and account settings."
+          />
+        </section>
       </div>
     );
   }
@@ -158,6 +181,36 @@ export function Dashboard() {
     return (
       <div className="space-y-6">
         <TactaWorkspacePage />
+        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <LaunchCard
+            to="/audit"
+            title="System Audit &amp; Diagnostics"
+            description="Accessibility and system audit tools."
+          />
+          <LaunchCard
+            to="/impact"
+            title="Pan-African Impact Overview"
+            description="Cross-organization impact view."
+          />
+          <LaunchCard
+            to="/progress"
+            title="Progress"
+            description="Track system progress."
+          />
+          <LaunchCard
+            to="/settings"
+            title="Settings &amp; Accessibility"
+            description="Accessibility and account settings."
+          />
+        </section>
+        <section className="card space-y-3">
+          <h2 className="section-title">Database backup &amp; integrity</h2>
+          <AdminDatabasePanel />
+        </section>
+        <section className="card space-y-3">
+          <h2 className="section-title">Cloud resilience</h2>
+          <FullStateSnapshotPanel />
+        </section>
       </div>
     );
   }
@@ -258,19 +311,47 @@ export function Dashboard() {
             title="Licensing"
             description="School licensing reports."
           />
+          <LaunchCard
+            to="/studio"
+            title="Lesson Studio & OCR/PDF Import"
+            description="Create and adapt lessons."
+          />
+          <LaunchCard
+            to="/lessons"
+            title="Lessons"
+            description="Browse and adapt lessons."
+          />
+          <LaunchCard
+            to="/students"
+            title="Students"
+            description="Manage learner profiles."
+          />
+          <LaunchCard
+            to="/exams"
+            title="Exams & Accommodations"
+            description="Generate accessible assessments."
+          />
+          <LaunchCard
+            to="/progress"
+            title="Progress"
+            description="Track IEP goals and completion."
+          />
+          <LaunchCard
+            to="/settings"
+            title="Settings &amp; Accessibility"
+            description="Accessibility and account settings."
+          />
         </section>
 
+        <section className="card space-y-3">
+          <h2 className="section-title">MINEDUC / NESA reporting</h2>
+          <MinEducReportPanel />
+        </section>
         {effectiveRole === 'sneco' ? (
-          <>
-            <section className="card space-y-3">
-              <h2 className="section-title">MINEDUC / NESA reporting</h2>
-              <MinEducReportPanel />
-            </section>
-            <section className="card space-y-3">
-              <h2 className="section-title">Cloud resilience</h2>
-              <FullStateSnapshotPanel />
-            </section>
-          </>
+          <section className="card space-y-3">
+            <h2 className="section-title">Cloud resilience</h2>
+            <FullStateSnapshotPanel />
+          </section>
         ) : null}
       </div>
     );

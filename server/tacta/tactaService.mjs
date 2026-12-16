@@ -6,8 +6,10 @@
  * server-authenticated session. Runtime diagnostics never expose secrets,
  * environment variables, password hashes, or learner personal data.
  */
+import crypto from 'node:crypto';
 import { AuthorizationError } from '../auth/authorize.mjs';
-import { createProvisionedUser, listUsers } from '../auth/authService.mjs';
+import { createProvisionedUser, findUserById, findUserByIdentifier, listUsers } from '../auth/authService.mjs';
+import { hashPassword } from '../auth/crypto.mjs';
 
 export const MAX_DEVELOPER_ACCOUNTS = 5;
 
@@ -23,6 +25,10 @@ const DEVELOPER_ROLE_SET = new Set(DEVELOPER_ROLES);
 const PLATFORM_ADMIN_ROLE = 'platform_admin';
 const DEVELOPER_STATUSES = new Set(['active', 'suspended']);
 const MIN_REDACTED_AUDIT_LIMIT = 100;
+
+function randomId(prefix = 'id') {
+  return `${prefix}-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
+}
 
 function cleanString(value, max = 120) {
   return String(value ?? '').trim().slice(0, max);
@@ -369,6 +375,199 @@ export function updateDeveloper(db, actor, input = {}, options = {}) {
     status: 200,
     developer: safeDeveloper(db, target),
   };
+}
+
+export function listPendingDevelopers(db) {
+  return listUsers(db)
+    .filter((user) => user && user.role === 'developer' && user.status === 'pending_individual_setup')
+    .map((user) => ({ id: user.id, name: user.name ?? '', email: user.email ?? '' }));
+}
+
+export function setupDeveloperPassword(db, input = {}, options = {}) {
+  const identifier = input.developerId ?? input.id ?? input.email ?? input.name ?? input.identifier;
+  let user = null;
+  if (input.developerId || input.id) {
+    user = findUserById(db, input.developerId ?? input.id);
+  }
+  if (!user && identifier) {
+    user = findUserByIdentifier(db, identifier);
+  }
+  if (!user || user.role !== 'developer') {
+    return { ok: false, status: 404, error: 'developer-not-found', message: 'Developer account not found.' };
+  }
+  if (user.status !== 'pending_individual_setup') {
+    return { ok: false, status: 409, error: 'password-already-set', message: 'This developer has already set a password.' };
+  }
+  const password = input.password ?? input.newPassword ?? input.new_password;
+  let hashed;
+  try {
+    hashed = hashPassword(password);
+  } catch {
+    return { ok: false, status: 400, error: 'password-too-short', message: 'Password must be at least 8 characters.' };
+  }
+  const now = Date.now();
+  user.passwordHash = hashed.hash;
+  user.passwordSalt = hashed.salt;
+  user.passwordAlgorithm = hashed.algorithm;
+  user.status = 'active';
+  user.updatedAt = now;
+  // ensure auth collections for audit
+  if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+  db.auditLogs.push({
+    id: randomId('audit'),
+    action: 'TACTA_DEVELOPER_PASSWORD_SET',
+    actorId: user.id,
+    actorName: user.name ?? null,
+    role: user.role ?? null,
+    entityType: 'user',
+    entityId: user.id,
+    detail: 'Individual developer password set',
+    ip: options.ip ?? null,
+    portal: 'tacta',
+    at: now,
+  });
+  return { ok: true, status: 200, developer: { id: user.id, name: user.name, email: user.email, developerRole: user.developerRole, status: user.status } };
+}
+
+export function listSchools(db, actor) {
+  requirePlatformAdmin(actor);
+  if (!Array.isArray(db.schools)) db.schools = Array.isArray(db.schools) ? db.schools : [];
+  if (!db.schools) db.schools = [];
+  if (typeof db.schools === 'object' && !Array.isArray(db.schools)) {
+    db.schools = Object.values(db.schools).filter(Boolean);
+  }
+  return { ok: true, schools: db.schools };
+}
+
+export function createSchool(db, actor, input = {}, options = {}) {
+  requirePlatformAdmin(actor);
+  const name = cleanString(input.name, 160);
+  if (!name) return { ok: false, status: 400, error: 'invalid-name', message: 'School name is required.' };
+  if (!Array.isArray(db.schools)) {
+    db.schools = db.schools && typeof db.schools === 'object' ? Object.values(db.schools).filter(Boolean) : [];
+  }
+  const school = {
+    id: cleanString(input.id, 120) || randomId('school'),
+    name,
+    province: cleanString(input.province, 120),
+    district: cleanString(input.district, 120),
+    sector: cleanString(input.sector, 120),
+    schoolCode: cleanString(input.schoolCode ?? input.school_code, 120),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  db.schools.push(school);
+
+  let director = null;
+  let activationToken = null;
+  let expiresAt = null;
+  const directorEmail = cleanString(input.directorEmail ?? input.director?.email, 160).toLowerCase();
+  if (directorEmail) {
+    const directorName = cleanString(input.directorName ?? input.director?.name, 120) || 'School Director';
+    const result = createProvisionedUser(
+      db,
+      {
+        name: directorName,
+        email: directorEmail,
+        role: 'director',
+        portal: 'school',
+        schoolId: school.id,
+        schoolCode: school.schoolCode || school.id,
+      },
+      { actorId: actor.id, actorName: actor.name, ip: options.ip ?? null },
+    );
+    if (result.ok) {
+      director = result.user;
+      activationToken = result.activationToken;
+      expiresAt = result.expiresAt;
+    }
+  }
+
+  if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+  db.auditLogs.push({
+    id: randomId('audit'),
+    action: 'TACTA_SCHOOL_CREATED',
+    actorId: actor.id,
+    actorName: actor.name ?? null,
+    role: actor.role ?? null,
+    entityType: 'school',
+    entityId: school.id,
+    detail: `Created school ${school.name}`,
+    ip: options.ip ?? null,
+    portal: 'tacta',
+    at: Date.now(),
+  });
+
+  return { ok: true, status: 201, school, director, activationToken, expiresAt };
+}
+
+export function listOrganizations(db, actor) {
+  requirePlatformAdmin(actor);
+  if (!Array.isArray(db.organizations)) {
+    db.organizations = db.organizations && typeof db.organizations === 'object' ? Object.values(db.organizations).filter(Boolean) : [];
+  }
+  return { ok: true, organizations: db.organizations };
+}
+
+export function createOrganization(db, actor, input = {}, options = {}) {
+  requirePlatformAdmin(actor);
+  const name = cleanString(input.name, 160);
+  if (!name) return { ok: false, status: 400, error: 'invalid-name', message: 'Organization name is required.' };
+  if (!Array.isArray(db.organizations)) {
+    db.organizations = db.organizations && typeof db.organizations === 'object' ? Object.values(db.organizations).filter(Boolean) : [];
+  }
+  const org = {
+    id: cleanString(input.id, 120) || randomId('org'),
+    name,
+    category: cleanString(input.category, 120),
+    verificationStatus: input.verificationStatus === 'pending' ? 'pending' : 'verified',
+    approvedProgrammes: Array.isArray(input.approvedProgrammes) ? [...input.approvedProgrammes] : [],
+    linkedSchoolIds: Array.isArray(input.linkedSchoolIds) ? [...input.linkedSchoolIds] : [],
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  db.organizations.push(org);
+
+  let admin = null;
+  let activationToken = null;
+  let expiresAt = null;
+  const adminEmail = cleanString(input.adminEmail ?? input.admin?.email ?? input.orgAdminEmail, 160).toLowerCase();
+  if (adminEmail) {
+    const adminName = cleanString(input.adminName ?? input.admin?.name, 120) || 'Organization Admin';
+    const result = createProvisionedUser(
+      db,
+      {
+        name: adminName,
+        email: adminEmail,
+        role: 'org_admin',
+        portal: 'organization',
+        organizationId: org.id,
+      },
+      { actorId: actor.id, actorName: actor.name, ip: options.ip ?? null },
+    );
+    if (result.ok) {
+      admin = result.user;
+      activationToken = result.activationToken;
+      expiresAt = result.expiresAt;
+    }
+  }
+
+  if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+  db.auditLogs.push({
+    id: randomId('audit'),
+    action: 'TACTA_ORG_CREATED',
+    actorId: actor.id,
+    actorName: actor.name ?? null,
+    role: actor.role ?? null,
+    entityType: 'organization',
+    entityId: org.id,
+    detail: `Created organization ${org.name}`,
+    ip: options.ip ?? null,
+    portal: 'tacta',
+    at: Date.now(),
+  });
+
+  return { ok: true, status: 201, organization: org, admin, activationToken, expiresAt };
 }
 
 const REDACT_PATTERNS = [

@@ -3,6 +3,8 @@ import { useApp } from '../../../state/AppContext';
 import {
   fetchTactaAuditLogs,
   fetchTactaOverview,
+  createTactaOrganization,
+  createTactaSchool,
   fetchTactaTeam,
   provisionTactaDeveloper,
   updateTactaDeveloper,
@@ -90,6 +92,19 @@ export function TactaWorkspacePage() {
   const [updateError, setUpdateError] = useState('');
   const [updateBusyId, setUpdateBusyId] = useState<string | null>(null);
 
+  const [schoolName, setSchoolName] = useState('');
+  const [schoolProvince, setSchoolProvince] = useState('');
+  const [schoolDistrict, setSchoolDistrict] = useState('');
+  const [schoolSector, setSchoolSector] = useState('');
+  const [schoolCode, setSchoolCode] = useState('');
+  const [schoolBusy, setSchoolBusy] = useState(false);
+  const [schoolMessage, setSchoolMessage] = useState('');
+
+  const [orgName, setOrgName] = useState('');
+  const [orgCategory, setOrgCategory] = useState('');
+  const [orgBusy, setOrgBusy] = useState(false);
+  const [orgMessage, setOrgMessage] = useState('');
+
   const isPlatformAdmin = team?.viewer?.developerRole === 'platform_admin';
 
   const load = useCallback(async () => {
@@ -158,6 +173,60 @@ export function TactaWorkspacePage() {
       );
     } finally {
       setProvisionBusy(false);
+    }
+  };
+
+  const handleCreateSchool = async (event: FormEvent) => {
+    event.preventDefault();
+    setSchoolMessage('');
+    if (!schoolName.trim()) {
+      setSchoolMessage('School name is required.');
+      return;
+    }
+    setSchoolBusy(true);
+    try {
+      const result = await createTactaSchool({
+        name: schoolName.trim(),
+        province: schoolProvince.trim(),
+        district: schoolDistrict.trim(),
+        sector: schoolSector.trim(),
+        schoolCode: schoolCode.trim(),
+      });
+      setSchoolMessage(`Created school ${result.school.name}.`);
+      setSchoolName('');
+      setSchoolProvince('');
+      setSchoolDistrict('');
+      setSchoolSector('');
+      setSchoolCode('');
+      await load();
+    } catch (err) {
+      setSchoolMessage(err instanceof Error ? err.message : 'Could not create school.');
+    } finally {
+      setSchoolBusy(false);
+    }
+  };
+
+  const handleCreateOrganization = async (event: FormEvent) => {
+    event.preventDefault();
+    setOrgMessage('');
+    if (!orgName.trim()) {
+      setOrgMessage('Organization name is required.');
+      return;
+    }
+    setOrgBusy(true);
+    try {
+      const result = await createTactaOrganization({
+        name: orgName.trim(),
+        category: orgCategory.trim(),
+      });
+      setOrgMessage(`Created organization ${result.organization.name}.`);
+      setOrgName('');
+      setOrgCategory('');
+      await load();
+    } catch (err) {
+      setOrgMessage(err instanceof Error ? err.message : 'Could not create organization.');
+    } finally {
+      setOrgBusy(false);
     }
   };
 
@@ -559,6 +628,62 @@ export function TactaWorkspacePage() {
               </p>
             )}
           </section>
+
+          {isPlatformAdmin ? (
+            <section
+              aria-labelledby="tacta-onboarding-heading"
+              className="card space-y-4"
+              style={{ borderColor: COLORS.border }}
+            >
+              <h2 id="tacta-onboarding-heading" className="section-title" style={{ color: COLORS.navy }}>
+                Register New School &amp; Education Organization
+              </h2>
+              <form className="grid gap-3 sm:grid-cols-2" onSubmit={handleCreateSchool}>
+                <label className="text-sm font-semibold" style={{ color: COLORS.ink }}>
+                  School name
+                  <input className="input mt-1" value={schoolName} onChange={(e) => setSchoolName(e.target.value)} required />
+                </label>
+                <label className="text-sm font-semibold" style={{ color: COLORS.ink }}>
+                  Province
+                  <input className="input mt-1" value={schoolProvince} onChange={(e) => setSchoolProvince(e.target.value)} />
+                </label>
+                <label className="text-sm font-semibold" style={{ color: COLORS.ink }}>
+                  District
+                  <input className="input mt-1" value={schoolDistrict} onChange={(e) => setSchoolDistrict(e.target.value)} />
+                </label>
+                <label className="text-sm font-semibold" style={{ color: COLORS.ink }}>
+                  Sector
+                  <input className="input mt-1" value={schoolSector} onChange={(e) => setSchoolSector(e.target.value)} />
+                </label>
+                <label className="text-sm font-semibold" style={{ color: COLORS.ink }}>
+                  School code
+                  <input className="input mt-1" value={schoolCode} onChange={(e) => setSchoolCode(e.target.value)} />
+                </label>
+                <div className="sm:col-span-2">
+                  <button type="submit" className="btn btn-primary" disabled={schoolBusy}>
+                    {schoolBusy ? 'Creating…' : 'Register school'}
+                  </button>
+                  {schoolMessage ? <p className="mt-2 text-sm" style={{ color: COLORS.muted }}>{schoolMessage}</p> : null}
+                </div>
+              </form>
+              <form className="grid gap-3 sm:grid-cols-2" onSubmit={handleCreateOrganization}>
+                <label className="text-sm font-semibold" style={{ color: COLORS.ink }}>
+                  Organization name
+                  <input className="input mt-1" value={orgName} onChange={(e) => setOrgName(e.target.value)} required />
+                </label>
+                <label className="text-sm font-semibold" style={{ color: COLORS.ink }}>
+                  Category
+                  <input className="input mt-1" value={orgCategory} onChange={(e) => setOrgCategory(e.target.value)} />
+                </label>
+                <div className="sm:col-span-2">
+                  <button type="submit" className="btn btn-primary" disabled={orgBusy}>
+                    {orgBusy ? 'Creating…' : 'Register organization'}
+                  </button>
+                  {orgMessage ? <p className="mt-2 text-sm" style={{ color: COLORS.muted }}>{orgMessage}</p> : null}
+                </div>
+              </form>
+            </section>
+          ) : null}
 
           <section
             aria-labelledby="tacta-audit-heading"
