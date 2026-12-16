@@ -172,7 +172,7 @@ export function OrganizationWorkspacePage() {
         <p className="text-sm font-semibold" style={{ color: COLORS.mint }}>
           Organization portal
         </p>
-        <h1 className="mt-1 text-2xl font-black">Organization Workspace</h1>
+        <h1 className="mt-1 text-2xl font-black" style={{ color: COLORS.white }}>Organization Workspace</h1>
         <p className="mt-2 text-sm" style={{ color: COLORS.bg }}>
           View your organization profile, approved programmes, and de-identified inclusion reports
           across linked schools.

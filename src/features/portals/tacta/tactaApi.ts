@@ -2,8 +2,9 @@ export type DeveloperRole =
   | 'platform_admin'
   | 'frontend_eng'
   | 'backend_eng'
-  | 'infra_deploy'
-  | 'qa_accessibility';
+  | 'qa_accessibility'
+  | 'partnerships_compliance'
+  | 'infra_deploy';
 
 export interface TactaOverview {
   ok: true;
@@ -35,6 +36,8 @@ export interface TactaDeveloper {
   name: string;
   email: string;
   developerRole: DeveloperRole | string | null;
+  developerTitle?: string | null;
+  developerDomain?: string | null;
   status: string;
   createdAt: string | number | null;
   lastLoginAt: string | null;

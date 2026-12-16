@@ -95,7 +95,7 @@ export function ParentWorkspacePage() {
         <p className="text-sm font-semibold" style={{ color: COLORS.mint }}>
           Family portal
         </p>
-        <h1 className="mt-1 text-2xl font-black">Family Workspace</h1>
+        <h1 className="mt-1 text-2xl font-black" style={{ color: COLORS.white }}>Family Workspace</h1>
         <p className="mt-2 text-sm" style={{ color: COLORS.bg }}>
           View academic placement, learning progress, and home support for your linked children.
         </p>

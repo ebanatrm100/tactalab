@@ -46,6 +46,11 @@ describe('Phase 12 WCAG 2.2 contrast', () => {
     }
   });
 
+  it('keeps white on navy and navy on white above 13:1', () => {
+    expect(contrastRatio('#FFFFFF', '#142E40')).toBeGreaterThan(13);
+    expect(contrastRatio('#142E40', '#FFFFFF')).toBeGreaterThan(13);
+  });
+
   it('keeps portal accent colours above AA on their soft tint backgrounds', () => {
     const pairs: Array<[string, string]> = [
       ['#142E40', '#EBF1F5'],

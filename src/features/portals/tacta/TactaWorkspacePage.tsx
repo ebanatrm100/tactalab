@@ -33,16 +33,26 @@ const DEVELOPER_ROLES: DeveloperRole[] = [
   'platform_admin',
   'frontend_eng',
   'backend_eng',
-  'infra_deploy',
   'qa_accessibility',
+  'partnerships_compliance',
 ];
 
 const ROLE_LABELS: Record<string, string> = {
-  platform_admin: 'Platform administrator',
-  frontend_eng: 'Frontend engineer',
-  backend_eng: 'Backend engineer',
+  platform_admin: 'Platform Admin & AI Transformation Lead',
+  frontend_eng: 'Frontend & Accessibility Lead',
+  backend_eng: 'Backend & Offline Infrastructure Lead',
+  qa_accessibility: 'Product Research & QA Lead',
+  partnerships_compliance: 'Partnerships & Compliance Lead',
   infra_deploy: 'Infrastructure & deploy',
-  qa_accessibility: 'QA & accessibility',
+};
+
+const ROLE_DOMAINS: Record<string, string> = {
+  platform_admin: 'Admin, Transformation & Intelligence Core (AI Integration)',
+  frontend_eng: 'Experience & Accessibility Core (Frontend)',
+  backend_eng: 'System & Offline Backbone (Backend)',
+  qa_accessibility: 'Classroom Truth, Specs & Quality Assurance',
+  partnerships_compliance: 'Ecosystem Bridge, Contracts & Compliance',
+  infra_deploy: 'Infrastructure & deploy',
 };
 
 function roleLabel(value: string | null | undefined): string {
@@ -272,7 +282,7 @@ export function TactaWorkspacePage() {
         <p className="text-sm font-semibold" style={{ color: COLORS.mint }}>
           TACTA developer portal
         </p>
-        <h1 className="mt-1 text-2xl font-black">TACTA Console</h1>
+        <h1 className="mt-1 text-2xl font-black" style={{ color: COLORS.white }}>TACTA Console</h1>
         <p className="mt-2 text-sm" style={{ color: COLORS.bg }}>
           Runtime diagnostics, the engineering team directory (up to five individual developer
           accounts), and redacted security audit logs.
@@ -421,7 +431,7 @@ export function TactaWorkspacePage() {
                   <thead>
                     <tr style={{ color: COLORS.muted }}>
                       <th className="py-2 pr-3">Developer</th>
-                      <th className="py-2 pr-3">Engineering role</th>
+                      <th className="py-2 pr-3">Professional title</th>
                       <th className="py-2 pr-3">Status</th>
                       <th className="py-2 pr-3">Last login</th>
                       {isPlatformAdmin ? <th className="py-2">Manage</th> : null}
@@ -443,31 +453,48 @@ export function TactaWorkspacePage() {
                           </td>
                           <td className="py-2 pr-3" style={{ color: COLORS.ink }}>
                             {isPlatformAdmin ? (
-                              <select
-                                className="select !min-h-9 !py-1 text-sm"
-                                aria-label={`Engineering role for ${developer.name}`}
-                                value={developer.developerRole ?? ''}
-                                disabled={busy}
-                                onChange={(event) =>
-                                  void handleUpdate(developer, {
-                                    developerRole: event.target.value as DeveloperRole,
-                                  })
-                                }
-                              >
-                                {developer.developerRole &&
-                                !DEVELOPER_ROLES.includes(developer.developerRole as DeveloperRole) ? (
-                                  <option value={developer.developerRole}>
-                                    {roleLabel(developer.developerRole)}
-                                  </option>
-                                ) : null}
-                                {DEVELOPER_ROLES.map((value) => (
-                                  <option key={value} value={value}>
-                                    {roleLabel(value)}
-                                  </option>
-                                ))}
-                              </select>
+                              <>
+                                <select
+                                  className="select !min-h-9 !py-1 text-sm"
+                                  aria-label={`Engineering role for ${developer.name}`}
+                                  value={developer.developerRole ?? ''}
+                                  disabled={busy}
+                                  onChange={(event) =>
+                                    void handleUpdate(developer, {
+                                      developerRole: event.target.value as DeveloperRole,
+                                    })
+                                  }
+                                >
+                                  {developer.developerRole &&
+                                  !DEVELOPER_ROLES.includes(developer.developerRole as DeveloperRole) ? (
+                                    <option value={developer.developerRole}>
+                                      {roleLabel(developer.developerRole)}
+                                    </option>
+                                  ) : null}
+                                  {DEVELOPER_ROLES.map((value) => (
+                                    <option key={value} value={value}>
+                                      {roleLabel(value)}
+                                    </option>
+                                  ))}
+                                </select>
+                                <p className="hint" style={{ color: COLORS.muted }}>
+                                  {developer.developerDomain ??
+                                    ROLE_DOMAINS[developer.developerRole ?? ''] ??
+                                    '—'}
+                                </p>
+                              </>
                             ) : (
-                              roleLabel(developer.developerRole)
+                              <>
+                                <p className="font-semibold" style={{ color: COLORS.ink }}>
+                                  {developer.developerTitle ??
+                                    roleLabel(developer.developerRole)}
+                                </p>
+                                <p className="hint" style={{ color: COLORS.muted }}>
+                                  {developer.developerDomain ??
+                                    ROLE_DOMAINS[developer.developerRole ?? ''] ??
+                                    '—'}
+                                </p>
+                              </>
                             )}
                           </td>
                           <td className="py-2 pr-3">

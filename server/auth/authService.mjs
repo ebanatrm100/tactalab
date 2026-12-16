@@ -96,6 +96,9 @@ export function findUserByIdentifier(db, identifier) {
       if (user.email && normalizeEmail(user.email) === normalized) return true;
       if (user.username && normalizeIdentifier(user.username) === normalized) return true;
       if (user.name && normalizeIdentifier(user.name) === normalized) return true;
+      if (Array.isArray(user.aliases)) {
+        return user.aliases.some((alias) => normalizeIdentifier(alias) === normalized);
+      }
       return false;
     }) ?? null
   );
@@ -150,7 +153,10 @@ export function toSafeUser(user) {
   if (user.studentId) safe.studentId = user.studentId;
   if (Array.isArray(user.childIds)) safe.childIds = [...user.childIds];
   if (Array.isArray(user.linkedStudentIds)) safe.linkedStudentIds = [...user.linkedStudentIds];
+  if (Array.isArray(user.aliases)) safe.aliases = [...user.aliases];
   if (user.developerRole) safe.developerRole = user.developerRole;
+  if (user.developerTitle) safe.developerTitle = user.developerTitle;
+  if (user.developerDomain) safe.developerDomain = user.developerDomain;
   if (user.platformAdmin === true) safe.platformAdmin = true;
   if (user.isPlatformAdmin === true) safe.isPlatformAdmin = true;
   if (Array.isArray(user.capabilities)) safe.capabilities = [...user.capabilities];
@@ -382,7 +388,12 @@ export function initializePortalAccount(db, input = {}, options = {}) {
     schoolCode: schoolId,
     organizationId,
     ...(isTactaPortal
-      ? { developerRole: 'platform_admin', capabilities: ['platform_admin'] }
+      ? {
+          developerRole: 'platform_admin',
+          developerTitle: 'Platform Admin & AI Transformation Lead',
+          developerDomain: 'Admin, Transformation & Intelligence Core (AI Integration)',
+          capabilities: ['platform_admin'],
+        }
       : {}),
     status: 'active',
     passwordHash: hashed.hash,
@@ -510,6 +521,8 @@ export function createProvisionedUser(db, input = {}, options = {}) {
     schoolCode: input.schoolCode ?? input.schoolId ?? null,
     organizationId: input.organizationId ?? null,
     ...(input.developerRole ? { developerRole: input.developerRole } : {}),
+    ...(input.developerTitle ? { developerTitle: input.developerTitle } : {}),
+    ...(input.developerDomain ? { developerDomain: input.developerDomain } : {}),
     ...(Array.isArray(input.capabilities) ? { capabilities: [...input.capabilities] } : {}),
     status: 'pending_activation',
     passwordHash: null,
@@ -775,11 +788,46 @@ export function requestPasswordRecovery(db, params = {}, options = {}) {
 }
 
 export const TACTA_DEVELOPER_SEEDS = Object.freeze([
-  { id: 'u-dev-regis', name: 'Regis TWIRINGIYIMANA', developerRole: 'platform_admin', capabilities: ['platform_admin'] },
-  { id: 'u-dev-ukundwa', name: 'Ukundwa Narada Glory Blessed', developerRole: 'frontend_eng', capabilities: [] },
-  { id: 'u-dev-uganje', name: 'UGANJE Sangwa Lisa', developerRole: 'backend_eng', capabilities: [] },
-  { id: 'u-dev-shema', name: 'SHEMA Lucky Tristan', developerRole: 'infra_deploy', capabilities: [] },
-  { id: 'u-dev-asifiwe', name: 'Asifiwe Kellia', developerRole: 'qa_accessibility', capabilities: [] },
+  {
+    id: 'u-dev-regis',
+    name: 'Regis TWIRINGIYIMANA',
+    developerRole: 'platform_admin',
+    developerTitle: 'Platform Admin & AI Transformation Lead',
+    developerDomain: 'Admin, Transformation & Intelligence Core (AI Integration)',
+    capabilities: ['platform_admin'],
+  },
+  {
+    id: 'u-dev-shema',
+    name: 'SHEMA Lucky Tristan',
+    developerRole: 'frontend_eng',
+    developerTitle: 'Frontend & Accessibility Lead',
+    developerDomain: 'Experience & Accessibility Core (Frontend)',
+    capabilities: [],
+  },
+  {
+    id: 'u-dev-asifiwe',
+    name: 'ASIFIWE Kellia',
+    developerRole: 'backend_eng',
+    developerTitle: 'Backend & Offline Infrastructure Lead',
+    developerDomain: 'System & Offline Backbone (Backend)',
+    capabilities: [],
+  },
+  {
+    id: 'u-dev-uganje',
+    name: 'UGANJE Sangwa Lisa',
+    developerRole: 'qa_accessibility',
+    developerTitle: 'Product Research & QA Lead',
+    developerDomain: 'Classroom Truth, Specs & Quality Assurance',
+    capabilities: [],
+  },
+  {
+    id: 'u-dev-ukundwa',
+    name: 'Ukundwa Narada Glory Blessed',
+    developerRole: 'partnerships_compliance',
+    developerTitle: 'Partnerships & Compliance Lead',
+    developerDomain: 'Ecosystem Bridge, Contracts & Compliance',
+    capabilities: [],
+  },
 ]);
 
 function slugifyDeveloperName(name) {
@@ -871,6 +919,8 @@ export function ensureSeededAccounts(db) {
       role: 'developer',
       portal: 'tacta',
       developerRole: dev.developerRole,
+      developerTitle: dev.developerTitle,
+      developerDomain: dev.developerDomain,
       capabilities: [...dev.capabilities],
       status: 'pending_individual_setup',
       passwordHash: null,
@@ -881,6 +931,34 @@ export function ensureSeededAccounts(db) {
       updatedAt: Date.now(),
     });
     changed = true;
+    }
+  }
+
+  // Keep the 5 seeded developer profiles aligned with their authoritative titles,
+  // domains, and roles without resetting passwords or account status.
+  for (const dev of TACTA_DEVELOPER_SEEDS) {
+    const existing = findUserById(db, dev.id) || findUserByIdentifier(db, dev.name);
+    if (!existing || existing.role !== 'developer') continue;
+    let updated = false;
+    if (existing.developerRole !== dev.developerRole) {
+      existing.developerRole = dev.developerRole;
+      updated = true;
+    }
+    if (existing.developerTitle !== dev.developerTitle) {
+      existing.developerTitle = dev.developerTitle;
+      updated = true;
+    }
+    if (existing.developerDomain !== dev.developerDomain) {
+      existing.developerDomain = dev.developerDomain;
+      updated = true;
+    }
+    if (JSON.stringify(existing.capabilities ?? []) !== JSON.stringify(dev.capabilities)) {
+      existing.capabilities = [...dev.capabilities];
+      updated = true;
+    }
+    if (updated) {
+      existing.updatedAt = Date.now();
+      changed = true;
     }
   }
 

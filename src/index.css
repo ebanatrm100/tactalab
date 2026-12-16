@@ -182,7 +182,7 @@
   h3,
   h4 {
     line-height: 1.25;
-    color: var(--fg);
+    color: inherit;
     font-weight: 750;
     letter-spacing: -0.01em;
   }

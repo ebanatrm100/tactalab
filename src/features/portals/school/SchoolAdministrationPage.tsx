@@ -249,7 +249,7 @@ export function SchoolAdministrationPage() {
         <p className="text-sm font-semibold" style={{ color: COLORS.mint }}>
           School portal
         </p>
-        <h1 className="mt-1 text-2xl font-black">School Administration</h1>
+        <h1 className="mt-1 text-2xl font-black" style={{ color: COLORS.white }}>School Administration</h1>
         <p className="mt-2 text-sm" style={{ color: COLORS.bg }}>
           Manage accounts, classes and teacher assignments for your school only.
         </p>

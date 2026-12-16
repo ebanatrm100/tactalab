@@ -12,6 +12,7 @@ interface PendingDeveloper {
 export function TactaPortalEntry() {
   const [pending, setPending] = useState<PendingDeveloper[]>([]);
   const [selectedId, setSelectedId] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -41,6 +42,10 @@ export function TactaPortalEntry() {
       setError('Select your developer account.');
       return;
     }
+    if (!email.trim()) {
+      setError('Enter your email address.');
+      return;
+    }
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
       return;
@@ -54,7 +59,7 @@ export function TactaPortalEntry() {
       const response = await fetch('/api/tacta/developers/setup-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ developerId: selectedId, password }),
+        body: JSON.stringify({ developerId: selectedId, password, email: email.trim() }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -63,6 +68,7 @@ export function TactaPortalEntry() {
       }
       setPending((prev) => prev.filter((dev) => dev.id !== selectedId));
       setSelectedId('');
+      setEmail('');
       setPassword('');
       setConfirmPassword('');
       setDone(true);
@@ -117,6 +123,21 @@ export function TactaPortalEntry() {
               </select>
             </div>
             <div>
+              <label className="mb-1 block text-sm font-bold" htmlFor="tacta-dev-email" style={{ color: '#203746' }}>
+                Your email address
+              </label>
+              <input
+                id="tacta-dev-email"
+                className="min-h-11 w-full rounded-xl border px-3 py-2 text-base"
+                style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </div>
+            <div>
               <label className="mb-1 block text-sm font-bold" htmlFor="tacta-dev-password" style={{ color: '#203746' }}>
                 Password (minimum 8 characters)
               </label>
@@ -161,10 +182,10 @@ export function TactaPortalEntry() {
       ) : null}
       <PortalCredentialForm
         portalId="tacta"
-        identifierLabel="Developer email or username"
+        identifierLabel="Full Name or Email Address"
         identifierType="text"
         identifierAutoComplete="username"
-        identifierPlaceholder="Enter your developer email or username"
+        identifierPlaceholder="Enter your full name or email address"
         passwordLabel="Password"
         passwordPlaceholder="Enter your password"
         submitLabel="Sign in to TACTA"

@@ -42,6 +42,7 @@ describe('Phase 15 scale and onboarding', () => {
   let tempDir;
   let baseUrl;
   const devPasswords = {};
+  const devEmails = {};
   const devTokens = {};
   let firstDeveloper = null;
 
@@ -153,11 +154,14 @@ describe('Phase 15 scale and onboarding', () => {
     for (let i = 0; i < pendingData.developers.length; i += 1) {
       const dev = pendingData.developers[i];
       const password = `IndivPass${i + 1}!`;
+      const realEmail = `${String(dev.name).toLowerCase().replace(/\s+/g, '.')}@example.com`;
       devPasswords[dev.id] = password;
+      devEmails[dev.id] = realEmail;
       if (i === 0) firstDeveloper = dev;
       const setupRes = await api('/api/tacta/developers/setup-password', null, 'POST', {
         developerId: dev.id,
         password,
+        email: realEmail,
       });
       expect(setupRes.status).toBe(200);
 
@@ -184,6 +188,13 @@ describe('Phase 15 scale and onboarding', () => {
       expect(loginRes.status).toBe(200);
       const loginData = await loginRes.json();
       devTokens[dev.id] = loginData.token;
+
+      const emailLoginRes = await api('/api/auth/login', null, 'POST', {
+        identifier: devEmails[dev.id],
+        password: devPasswords[dev.id],
+        portal: 'tacta',
+      });
+      expect(emailLoginRes.status).toBe(200);
     }
 
     // shared password cannot unlock another developer
@@ -213,6 +224,28 @@ describe('Phase 15 scale and onboarding', () => {
       token = cookieToken(loginRes);
     }
     expect(token).toBeTruthy();
+
+    const teamRes = await api('/api/tacta/team', token, 'GET');
+    expect(teamRes.status).toBe(200);
+    const teamData = await teamRes.json();
+    const byName = Object.fromEntries(
+      (teamData.developers || []).map((developer: any) => [developer.name, developer]),
+    );
+    expect(byName['Regis TWIRINGIYIMANA']?.developerRole).toBe('platform_admin');
+    expect(byName['Regis TWIRINGIYIMANA']?.developerTitle).toBe('Platform Admin & AI Transformation Lead');
+    expect(byName['Regis TWIRINGIYIMANA']?.developerDomain).toBe('Admin, Transformation & Intelligence Core (AI Integration)');
+    expect(byName['SHEMA Lucky Tristan']?.developerRole).toBe('frontend_eng');
+    expect(byName['SHEMA Lucky Tristan']?.developerTitle).toBe('Frontend & Accessibility Lead');
+    expect(byName['SHEMA Lucky Tristan']?.developerDomain).toBe('Experience & Accessibility Core (Frontend)');
+    expect(byName['ASIFIWE Kellia']?.developerRole).toBe('backend_eng');
+    expect(byName['ASIFIWE Kellia']?.developerTitle).toBe('Backend & Offline Infrastructure Lead');
+    expect(byName['ASIFIWE Kellia']?.developerDomain).toBe('System & Offline Backbone (Backend)');
+    expect(byName['UGANJE Sangwa Lisa']?.developerRole).toBe('qa_accessibility');
+    expect(byName['UGANJE Sangwa Lisa']?.developerTitle).toBe('Product Research & QA Lead');
+    expect(byName['UGANJE Sangwa Lisa']?.developerDomain).toBe('Classroom Truth, Specs & Quality Assurance');
+    expect(byName['Ukundwa Narada Glory Blessed']?.developerRole).toBe('partnerships_compliance');
+    expect(byName['Ukundwa Narada Glory Blessed']?.developerTitle).toBe('Partnerships & Compliance Lead');
+    expect(byName['Ukundwa Narada Glory Blessed']?.developerDomain).toBe('Ecosystem Bridge, Contracts & Compliance');
 
     const schoolRes = await api('/api/tacta/schools', token, 'POST', {
       name: 'Test School',

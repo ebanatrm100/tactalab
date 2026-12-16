@@ -17,11 +17,34 @@ export const DEVELOPER_ROLES = Object.freeze([
   'platform_admin',
   'frontend_eng',
   'backend_eng',
-  'infra_deploy',
   'qa_accessibility',
+  'partnerships_compliance',
 ]);
 
-const DEVELOPER_ROLE_SET = new Set(DEVELOPER_ROLES);
+// Backward-compatible alias for older stored records.
+const DEVELOPER_ROLE_ALIASES = Object.freeze({
+  infra_deploy: 'infra_deploy',
+});
+
+export const DEVELOPER_ROLE_LABELS = Object.freeze({
+  platform_admin: 'Platform Admin & AI Transformation Lead',
+  frontend_eng: 'Frontend & Accessibility Lead',
+  backend_eng: 'Backend & Offline Infrastructure Lead',
+  qa_accessibility: 'Product Research & QA Lead',
+  partnerships_compliance: 'Partnerships & Compliance Lead',
+  infra_deploy: 'Infrastructure & deploy',
+});
+
+export const DEVELOPER_ROLE_DOMAINS = Object.freeze({
+  platform_admin: 'Admin, Transformation & Intelligence Core (AI Integration)',
+  frontend_eng: 'Experience & Accessibility Core (Frontend)',
+  backend_eng: 'System & Offline Backbone (Backend)',
+  qa_accessibility: 'Classroom Truth, Specs & Quality Assurance',
+  partnerships_compliance: 'Ecosystem Bridge, Contracts & Compliance',
+  infra_deploy: 'Infrastructure & deploy',
+});
+
+const DEVELOPER_ROLE_SET = new Set([...DEVELOPER_ROLES, ...Object.keys(DEVELOPER_ROLE_ALIASES)]);
 const PLATFORM_ADMIN_ROLE = 'platform_admin';
 const DEVELOPER_STATUSES = new Set(['active', 'suspended']);
 const MIN_REDACTED_AUDIT_LIMIT = 100;
@@ -104,11 +127,14 @@ function lastLoginFor(db, userId) {
 }
 
 function safeDeveloper(db, user) {
+  const role = developerRoleOf(user);
   return {
     id: user.id,
     name: user.name ?? '',
     email: user.email ?? '',
-    developerRole: developerRoleOf(user),
+    developerRole: role,
+    developerTitle: user.developerTitle ?? (role ? DEVELOPER_ROLE_LABELS[role] ?? null : null),
+    developerDomain: user.developerDomain ?? (role ? DEVELOPER_ROLE_DOMAINS[role] ?? null : null),
     status: user.status ?? 'active',
     createdAt: user.createdAt ?? null,
     lastLoginAt: lastLoginFor(db, user.id),
@@ -245,6 +271,8 @@ export function provisionDeveloper(db, actor, input = {}, options = {}) {
       role: 'developer',
       portal: 'tacta',
       developerRole,
+      developerTitle: DEVELOPER_ROLE_LABELS[developerRole] ?? null,
+      developerDomain: DEVELOPER_ROLE_DOMAINS[developerRole] ?? null,
       capabilities: developerRole === PLATFORM_ADMIN_ROLE ? ['platform_admin'] : [],
     },
     {
@@ -350,11 +378,15 @@ export function updateDeveloper(db, actor, input = {}, options = {}) {
   const now = Date.now();
   if (hasRoleChange) {
     target.developerRole = next.developerRole;
+    target.developerTitle = DEVELOPER_ROLE_LABELS[next.developerRole] ?? null;
+    target.developerDomain = DEVELOPER_ROLE_DOMAINS[next.developerRole] ?? null;
     if (target.developerRole === PLATFORM_ADMIN_ROLE) {
       if (!Array.isArray(target.capabilities)) target.capabilities = [];
       if (!target.capabilities.includes('platform_admin')) {
         target.capabilities.push('platform_admin');
       }
+    } else if (Array.isArray(target.capabilities)) {
+      target.capabilities = target.capabilities.filter((cap) => cap !== 'platform_admin');
     }
   }
   if (hasStatusChange) {
@@ -399,6 +431,7 @@ export function setupDeveloperPassword(db, input = {}, options = {}) {
     return { ok: false, status: 409, error: 'password-already-set', message: 'This developer has already set a password.' };
   }
   const password = input.password ?? input.newPassword ?? input.new_password;
+  const rawEmail = input.email ?? input.realEmail ?? input.real_email;
   let hashed;
   try {
     hashed = hashPassword(password);
@@ -406,6 +439,24 @@ export function setupDeveloperPassword(db, input = {}, options = {}) {
     return { ok: false, status: 400, error: 'password-too-short', message: 'Password must be at least 8 characters.' };
   }
   const now = Date.now();
+  if (rawEmail != null && String(rawEmail).trim() !== '') {
+    const normalizedEmail = String(rawEmail).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return { ok: false, status: 400, error: 'invalid-email', message: 'A valid email address is required.' };
+    }
+    const existing = findUserByIdentifier(db, normalizedEmail);
+    if (existing && String(existing.id) !== String(user.id)) {
+      return { ok: false, status: 409, error: 'email-already-used', message: 'That email address is already used by another account.' };
+    }
+    if (!Array.isArray(user.aliases)) user.aliases = [];
+    const priorAliases = [...user.aliases];
+    if (user.email && String(user.email).trim().toLowerCase() !== normalizedEmail && !priorAliases.includes(user.email)) {
+      priorAliases.push(user.email);
+    }
+    if (user.name && !priorAliases.includes(user.name)) priorAliases.push(user.name);
+    user.aliases = Array.from(new Set(priorAliases));
+    user.email = normalizedEmail;
+  }
   user.passwordHash = hashed.hash;
   user.passwordSalt = hashed.salt;
   user.passwordAlgorithm = hashed.algorithm;

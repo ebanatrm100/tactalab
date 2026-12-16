@@ -13,7 +13,7 @@ export function HeroSection({ t }: HeroSectionProps) {
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#62D5BC]">
             {t('heroEyebrow')}
           </p>
-          <h1 id="hero-title" className="mt-3 text-4xl font-black leading-tight sm:text-5xl lg:text-6xl">
+          <h1 id="hero-title" className="mt-3 text-4xl font-black leading-tight sm:text-5xl lg:text-6xl" style={{ color: '#FFFFFF' }}>
             ONE LESSON. EVERY LEARNER.
           </h1>
           <AnimatedHeadline />
