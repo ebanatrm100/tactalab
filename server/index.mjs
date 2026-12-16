@@ -37,6 +37,11 @@ import {
   updateSchoolUserStatus,
   upsertSchoolClass,
 } from './school/schoolService.mjs';
+import {
+  commitPromotions,
+  getStudentWorkspace,
+  previewPromotions,
+} from './school/progressionService.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.TACTALAB_DATA_DIR
@@ -810,7 +815,9 @@ async function handleSchoolRoute(req, res, url, clientIp) {
     pathname === '/api/school/overview' ||
     pathname === '/api/school/classes' ||
     pathname === '/api/school/assign-teacher' ||
-    pathname === '/api/school/user-status';
+    pathname === '/api/school/user-status' ||
+    pathname === '/api/school/promotions/preview' ||
+    pathname === '/api/school/promotions/commit';
   if (!isSchoolPath) return false;
 
   const needsCsrf = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
@@ -907,6 +914,47 @@ async function handleSchoolRoute(req, res, url, clientIp) {
       return true;
     }
 
+    if (pathname === '/api/school/promotions/preview' && method === 'POST') {
+      const body = await parseBody(req);
+      const result = previewPromotions(db, actor, body);
+      if (!result.ok) {
+        sendJson(res, result.status || 400, {
+          ok: false,
+          error: result.error,
+          message: result.message,
+        });
+        return true;
+      }
+      sendJson(res, 200, result);
+      return true;
+    }
+
+    if (pathname === '/api/school/promotions/commit' && method === 'POST') {
+      const body = await parseBody(req);
+      const result = commitPromotions(db, actor, body);
+      if (!result.ok) {
+        sendJson(res, result.status || 400, {
+          ok: false,
+          error: result.error,
+          message: result.message,
+        });
+        return true;
+      }
+      appendAuditEntry(db, {
+        action: 'ACADEMIC_PROMOTION_COMMITTED',
+        actorId: actor.id,
+        actorName: actor.name,
+        role: actor.role,
+        entityType: 'academicPromotion',
+        entityId: result.target?.targetAcademicYear ?? null,
+        detail: `Promoted ${result.promotedCount} students to ${result.target?.targetAcademicYear ?? 'target year'}`,
+        ip: clientIp,
+      });
+      await writeDb(db);
+      sendJson(res, 200, result);
+      return true;
+    }
+
     sendJson(res, 404, { ok: false, error: 'not-found' });
     return true;
   } catch (error) {
@@ -922,6 +970,32 @@ async function handleSchoolRoute(req, res, url, clientIp) {
     }
     return true;
   }
+}
+
+async function handleStudentRoute(req, res, url, clientIp) {
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+  if (pathname !== '/api/student/me' || method !== 'GET') return false;
+
+  const db = await readDb();
+  const auth = authenticateRequest(db, req);
+  if (!auth) {
+    sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+    return true;
+  }
+  try {
+    const result = getStudentWorkspace(db, auth.user);
+    sendJson(res, 200, result);
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      sendAuthzError(res, error);
+    } else {
+      console.error('[student] request failed:', error instanceof Error ? error.message : error);
+      sendJson(res, 500, { ok: false, error: 'student-request-failed' });
+    }
+  }
+  void clientIp;
+  return true;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -948,6 +1022,11 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/health' && req.method === 'GET') {
     sendJson(res, 200, { ok: true, service: 'tactalab-sync', time: Date.now() });
     return;
+  }
+
+  if (url.pathname.startsWith('/api/student/')) {
+    const handled = await handleStudentRoute(req, res, url, clientIp);
+    if (handled) return;
   }
 
   if (url.pathname.startsWith('/api/school/')) {

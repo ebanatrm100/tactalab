@@ -18,11 +18,71 @@ export interface SchoolCounts {
   accessibleFormats: number;
 }
 
+export interface SchoolStudentSummary {
+  id: string;
+  name: string;
+  schoolId: string | null;
+  classId: string | null;
+  classLevel: string;
+  gradeLevel: string;
+  academicYear: string;
+  enrolmentStatus: string;
+  effectiveDate: string | null;
+}
+
 export interface SchoolOverview {
   ok: true;
   schoolId: string;
   counts: SchoolCounts;
   classes: SchoolClass[];
+  students?: SchoolStudentSummary[];
+}
+
+export interface PromotionInput {
+  studentIds: string[];
+  targetAcademicYear: string;
+  targetClassId: string;
+  targetGradeLevel: string;
+  effectiveDate: string;
+}
+
+export interface PromotionPreviewEligible {
+  studentId: string;
+  duplicate: boolean;
+  name: string;
+  fromAcademicYear: string | null;
+  fromClassId: string | null;
+  fromGradeLevel: string | null;
+}
+
+export interface PromotionPreviewDuplicate {
+  studentId: string;
+  duplicate: true;
+  reason: string;
+  name: string;
+  currentAcademicYear: string | null;
+  currentClassId: string | null;
+  currentGradeLevel: string | null;
+}
+
+export interface PromotionPreviewResult {
+  ok: true;
+  eligible: PromotionPreviewEligible[];
+  skippedDuplicates: PromotionPreviewDuplicate[];
+  invalid: Array<{ studentId: string; reason: string }>;
+  target: {
+    targetAcademicYear: string;
+    targetClassId: string;
+    targetGradeLevel: string;
+    effectiveDate: string;
+  };
+}
+
+export interface PromotionCommitResult {
+  ok: true;
+  promotedCount: number;
+  skippedCount: number;
+  promotions: Array<Record<string, unknown>>;
 }
 
 export interface SchoolUser {
@@ -144,4 +204,18 @@ export function fetchSchoolUsers(): Promise<{ ok: true; schoolId: string; users:
 
 export function provisionSchoolUser(input: ProvisionUserInput): Promise<ProvisionUserResult> {
   return requestJson<ProvisionUserResult>('/api/users/provision', { method: 'POST', body: input });
+}
+
+export function previewSchoolPromotions(input: PromotionInput): Promise<PromotionPreviewResult> {
+  return requestJson<PromotionPreviewResult>('/api/school/promotions/preview', {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function commitSchoolPromotions(input: PromotionInput): Promise<PromotionCommitResult> {
+  return requestJson<PromotionCommitResult>('/api/school/promotions/commit', {
+    method: 'POST',
+    body: input,
+  });
 }

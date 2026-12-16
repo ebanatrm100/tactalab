@@ -25,6 +25,7 @@ import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { PortalRouteGuard } from './features/auth/PortalRouteGuard';
 import { SchoolAdministrationPage } from './features/portals/school/SchoolAdministrationPage';
 import { TeacherClassWorkspace } from './features/portals/school/TeacherClassWorkspace';
+import { StudentWorkspaceSection } from './features/portals/student/StudentWorkspaceSection';
 import { useApp } from './state/AppContext';
 
 function Booting() {
@@ -127,6 +128,7 @@ export default function App() {
         <Route path="/unauthorized" element={<Guarded><UnauthorizedPage /></Guarded>} />
         <Route path="/portal/school/admin" element={<Guarded><SchoolAdministrationPage /></Guarded>} />
         <Route path="/portal/school/classes" element={<Guarded><TeacherClassWorkspace /></Guarded>} />
+        <Route path="/portal/student/workspace" element={<Guarded><StudentWorkspaceSection /></Guarded>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

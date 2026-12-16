@@ -131,6 +131,17 @@ export function getSchoolOverview(db, actor) {
       accessibleFormats: media.length,
     },
     classes: visibleClasses.map(publicClass),
+    students: students.map((student) => ({
+      id: student.id,
+      name: student.name ?? '',
+      schoolId: student.schoolId ?? null,
+      classId: student.classId ?? null,
+      classLevel: student.classLevel ?? '',
+      gradeLevel: student.gradeLevel ?? student.classLevel ?? '',
+      academicYear: student.academicYear ?? '',
+      enrolmentStatus: student.enrolmentStatus ?? 'active',
+      effectiveDate: student.effectiveDate ?? null,
+    })),
   };
 }
 

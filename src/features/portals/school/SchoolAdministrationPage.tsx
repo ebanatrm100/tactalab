@@ -14,6 +14,7 @@ import {
   type SchoolOverview,
   type SchoolUser,
 } from './schoolApi';
+import { AcademicPromotionPanel } from './AcademicPromotionPanel';
 
 const COLORS = {
   navy: '#142E40',
@@ -703,6 +704,12 @@ export function SchoolAdministrationPage() {
           </form>
         </div>
       </section>
+
+      <AcademicPromotionPanel
+        students={overview?.students ?? []}
+        classes={classes}
+        onCommitted={load}
+      />
 
       <section className="card" style={{ borderColor: COLORS.border }}>
         <h2 className="section-title mb-2">School reports</h2>

@@ -5,6 +5,7 @@ import { FullStateSnapshotPanel } from '../components/FullStateSnapshotPanel';
 import { MinEducReportPanel } from '../components/MinEducReportPanel';
 import { useApp, useT } from '../state/AppContext';
 import { TeacherClassWorkspace } from '../features/portals/school/TeacherClassWorkspace';
+import { StudentWorkspaceSection } from '../features/portals/student/StudentWorkspaceSection';
 
 export function Dashboard() {
   const { sessionUser, effectiveRole, activeStudent, lessonsForUser, students, progress, accessibleStudents, grantParentalConsent } =
@@ -33,6 +34,8 @@ export function Dashboard() {
             </span>
           </div>
         </section>
+
+        <StudentWorkspaceSection />
 
         <section>
           <h2 className="section-title mb-3">{t('myLessons')}</h2>

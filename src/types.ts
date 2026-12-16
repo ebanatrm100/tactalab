@@ -87,6 +87,24 @@ export interface Student {
   /** AES-GCM ciphertext of StudentSensitive. Never rendered before decryption. */
   sensitive: EncryptedPayload;
   birthDate?: string;
+  schoolId?: string | null;
+  academicYear?: string;
+  classId?: string | null;
+  gradeLevel?: string;
+  enrolmentStatus?: 'active' | 'promoted' | 'graduated' | 'transferred';
+  effectiveDate?: string | null;
+  promotionHistory?: Array<{
+    id: string;
+    fromAcademicYear: string | null;
+    toAcademicYear: string | null;
+    fromClassId: string | null;
+    toClassId: string | null;
+    fromGradeLevel: string | null;
+    toGradeLevel: string | null;
+    effectiveDate: string | null;
+    promotedBy: string | null;
+    recordedAt: number | null;
+  }>;
   consentStatus?: 'not-required' | 'pending' | 'granted' | 'revoked';
   consentReceiptId?: string;
   createdAt: number;

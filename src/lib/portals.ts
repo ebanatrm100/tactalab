@@ -152,6 +152,9 @@ export function canRoleAccessRoute(role: Role, pathname: string): boolean {
   if (isPathOrChild(route, '/portal/school/classes')) {
     return SCHOOL_STAFF_ROLES.has(role);
   }
+  if (isPathOrChild(route, '/portal/student/workspace')) {
+    return role === 'student';
+  }
 
   for (const portalId of PORTAL_IDS) {
     if (isPathOrChild(route, `/portal/${portalId}`)) {
@@ -191,6 +194,8 @@ export const ROUTE_PERMISSION_MATRIX: ReadonlyArray<{
   { role: 'student', pathname: '/studio', allowed: false },
   { role: 'student', pathname: '/audit', allowed: false },
   { role: 'student', pathname: '/portal/student', allowed: true },
+  { role: 'student', pathname: '/portal/student/workspace', allowed: true },
+  { role: 'teacher', pathname: '/portal/student/workspace', allowed: false },
   { role: 'student', pathname: '/portal/school', allowed: false },
   { role: 'parent', pathname: '/progress', allowed: true },
   { role: 'parent', pathname: '/studio', allowed: false },
