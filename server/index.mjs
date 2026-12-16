@@ -42,6 +42,12 @@ import {
   getStudentWorkspace,
   previewPromotions,
 } from './school/progressionService.mjs';
+import {
+  getLinkedChildDetail,
+  getLinkedChildrenSummary,
+  linkParentToStudent,
+  unlinkParentFromStudent,
+} from './parent/parentService.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.TACTALAB_DATA_DIR
@@ -78,6 +84,7 @@ const DEFAULT_DB = {
   feedback: [],
   schoolClasses: [],
   portalInitialized: {},
+  parentChildLinks: [],
 };
 
 const ENTITY_MAP = {
@@ -817,7 +824,9 @@ async function handleSchoolRoute(req, res, url, clientIp) {
     pathname === '/api/school/assign-teacher' ||
     pathname === '/api/school/user-status' ||
     pathname === '/api/school/promotions/preview' ||
-    pathname === '/api/school/promotions/commit';
+    pathname === '/api/school/promotions/commit' ||
+    pathname === '/api/school/link-parent-child' ||
+    pathname === '/api/school/unlink-parent-child';
   if (!isSchoolPath) return false;
 
   const needsCsrf = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
@@ -914,6 +923,32 @@ async function handleSchoolRoute(req, res, url, clientIp) {
       return true;
     }
 
+    if (pathname === '/api/school/link-parent-child' && method === 'POST') {
+      const body = await parseBody(req);
+      const result = linkParentToStudent(db, actor, body);
+      await sendResult(result, result.ok ? {
+        action: 'PARENT_CHILD_LINKED',
+        entityType: 'parentChildLink',
+        entityId: result.link.id,
+        detail: `Linked parent ${result.link.parentUserId} to student ${result.link.studentId}`,
+        status: 200,
+      } : null);
+      return true;
+    }
+
+    if (pathname === '/api/school/unlink-parent-child' && method === 'POST') {
+      const body = await parseBody(req);
+      const result = unlinkParentFromStudent(db, actor, body);
+      await sendResult(result, result.ok ? {
+        action: 'PARENT_CHILD_UNLINKED',
+        entityType: 'parentChildLink',
+        entityId: `${result.parentUserId}:${result.studentId}`,
+        detail: `Unlinked parent ${result.parentUserId} from student ${result.studentId}`,
+        status: 200,
+      } : null);
+      return true;
+    }
+
     if (pathname === '/api/school/promotions/preview' && method === 'POST') {
       const body = await parseBody(req);
       const result = previewPromotions(db, actor, body);
@@ -972,6 +1007,58 @@ async function handleSchoolRoute(req, res, url, clientIp) {
   }
 }
 
+async function handleParentRoute(req, res, url, clientIp) {
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+  const isParentPath =
+    pathname === '/api/parent/children' || pathname.startsWith('/api/parent/child/');
+  if (!isParentPath) return false;
+  if (method !== 'GET') {
+    sendJson(res, 405, { ok: false, error: 'method-not-allowed' });
+    return true;
+  }
+
+  const db = await readDb();
+  const auth = authenticateRequest(db, req);
+  if (!auth) {
+    sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+    return true;
+  }
+  try {
+    if (pathname === '/api/parent/children') {
+      const result = getLinkedChildrenSummary(db, auth.user);
+      sendJson(res, 200, result);
+      return true;
+    }
+    const rawId = pathname.slice('/api/parent/child/'.length);
+    let studentId = rawId;
+    try {
+      studentId = decodeURIComponent(rawId);
+    } catch {
+      studentId = rawId;
+    }
+    const result = getLinkedChildDetail(db, auth.user, studentId);
+    if (!result.ok) {
+      sendJson(res, result.status || 400, {
+        ok: false,
+        error: result.error,
+        message: result.message,
+      });
+      return true;
+    }
+    sendJson(res, 200, result);
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      sendAuthzError(res, error);
+    } else {
+      console.error('[parent] request failed:', error instanceof Error ? error.message : error);
+      sendJson(res, 500, { ok: false, error: 'parent-request-failed' });
+    }
+  }
+  void clientIp;
+  return true;
+}
+
 async function handleStudentRoute(req, res, url, clientIp) {
   const pathname = url.pathname;
   const method = req.method || 'GET';
@@ -1026,6 +1113,11 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname.startsWith('/api/student/')) {
     const handled = await handleStudentRoute(req, res, url, clientIp);
+    if (handled) return;
+  }
+
+  if (url.pathname.startsWith('/api/parent/')) {
+    const handled = await handleParentRoute(req, res, url, clientIp);
     if (handled) return;
   }
 

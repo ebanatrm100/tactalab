@@ -6,6 +6,7 @@ import { MinEducReportPanel } from '../components/MinEducReportPanel';
 import { useApp, useT } from '../state/AppContext';
 import { TeacherClassWorkspace } from '../features/portals/school/TeacherClassWorkspace';
 import { StudentWorkspaceSection } from '../features/portals/student/StudentWorkspaceSection';
+import { ParentWorkspacePage } from '../features/portals/parent/ParentWorkspacePage';
 
 export function Dashboard() {
   const { sessionUser, effectiveRole, activeStudent, lessonsForUser, students, progress, accessibleStudents, grantParentalConsent } =
@@ -79,6 +80,7 @@ export function Dashboard() {
           <p className="text-2xl font-black">{t('dashboardGreeting')}, {sessionUser?.name.split(' ')[0]} 👋</p>
           <p className="mt-2" style={{ color: 'var(--muted)' }}>{t('parentIntro')}</p>
         </section>
+        <ParentWorkspacePage />
         <section>
           <h2 className="section-title mb-3">{t('students')}</h2>
           <div className="grid gap-3 sm:grid-cols-2">

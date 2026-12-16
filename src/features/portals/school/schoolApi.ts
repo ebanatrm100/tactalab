@@ -219,3 +219,18 @@ export function commitSchoolPromotions(input: PromotionInput): Promise<Promotion
     body: input,
   });
 }
+
+export function linkParentChild(input: {
+  parentUserId: string;
+  studentId: string;
+  relationship?: string;
+}): Promise<{ ok: true; link: Record<string, unknown>; parent: SchoolUser }> {
+  return requestJson('/api/school/link-parent-child', { method: 'POST', body: input });
+}
+
+export function unlinkParentChild(input: {
+  parentUserId: string;
+  studentId: string;
+}): Promise<{ ok: true; unlinked: boolean; parent: SchoolUser }> {
+  return requestJson('/api/school/unlink-parent-child', { method: 'POST', body: input });
+}

@@ -15,6 +15,7 @@ import {
   type SchoolUser,
 } from './schoolApi';
 import { AcademicPromotionPanel } from './AcademicPromotionPanel';
+import { ParentChildLinkPanel } from './ParentChildLinkPanel';
 
 const COLORS = {
   navy: '#142E40',
@@ -106,6 +107,7 @@ export function SchoolAdministrationPage() {
   }, [load]);
 
   const teachers = useMemo(() => users.filter((user) => user.role === 'teacher'), [users]);
+  const parents = useMemo(() => users.filter((user) => user.role === 'parent'), [users]);
   const teacherNames = useMemo(() => {
     const map = new Map<string, string>();
     for (const user of users) map.set(user.id, user.name);
@@ -709,6 +711,12 @@ export function SchoolAdministrationPage() {
         students={overview?.students ?? []}
         classes={classes}
         onCommitted={load}
+      />
+
+      <ParentChildLinkPanel
+        parents={parents}
+        students={overview?.students ?? []}
+        onChanged={load}
       />
 
       <section className="card" style={{ borderColor: COLORS.border }}>

@@ -155,6 +155,9 @@ export function canRoleAccessRoute(role: Role, pathname: string): boolean {
   if (isPathOrChild(route, '/portal/student/workspace')) {
     return role === 'student';
   }
+  if (isPathOrChild(route, '/portal/parent/workspace')) {
+    return role === 'parent';
+  }
 
   for (const portalId of PORTAL_IDS) {
     if (isPathOrChild(route, `/portal/${portalId}`)) {
@@ -201,6 +204,8 @@ export const ROUTE_PERMISSION_MATRIX: ReadonlyArray<{
   { role: 'parent', pathname: '/studio', allowed: false },
   { role: 'parent', pathname: '/toolkit', allowed: false },
   { role: 'parent', pathname: '/portal/parent', allowed: true },
+  { role: 'parent', pathname: '/portal/parent/workspace', allowed: true },
+  { role: 'teacher', pathname: '/portal/parent/workspace', allowed: false },
   { role: 'org_admin', pathname: '/settings', allowed: true },
   { role: 'org_admin', pathname: '/studio', allowed: false },
   { role: 'org_admin', pathname: '/portal/organization', allowed: true },
