@@ -51,6 +51,11 @@ describe('Phase 12 WCAG 2.2 contrast', () => {
     expect(contrastRatio('#142E40', '#FFFFFF')).toBeGreaterThan(13);
   });
 
+  it('keeps luminous sky-blue brand text above AAA on navy and AA on white', () => {
+    expect(contrastRatio('#7CE8FF', '#142E40')).toBeGreaterThan(9);
+    expect(contrastRatio('#0B6E99', '#FFFFFF')).toBeGreaterThan(5);
+  });
+
   it('keeps portal accent colours above AA on their soft tint backgrounds', () => {
     const pairs: Array<[string, string]> = [
       ['#142E40', '#EBF1F5'],

@@ -13,14 +13,14 @@ export function AppHeader({ lang, onLanguage, onOpenAccessibility, t }: AppHeade
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#D9E3E6] bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-[#D9E3E6] bg-[#142E40]/95 text-white backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
         <a
           href="/"
           className="flex items-center gap-2.5 rounded-lg no-underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
           aria-label={`${t('appName')} — back to portal selection`}
         >
-          <BrandLogo variant="invert" className="h-10 w-10" textClassName="text-xl" />
+          <BrandLogo variant="dark-surface" className="h-10 w-10" textClassName="text-xl" />
         </a>
 
         <div className="ml-auto flex flex-wrap items-center gap-2">

@@ -49,7 +49,7 @@ export function PortalAuthLayout({
             className="flex items-center gap-2.5 rounded-lg no-underline text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
             aria-label="TACTALAB — back to portal selection"
           >
-            <BrandLogo variant="invert" className="h-10 w-10" textClassName="text-xl" />
+            <BrandLogo variant="dark-surface" className="h-10 w-10" textClassName="text-xl" showSubtitle={false} />
             <span className="sr-only">TACTALAB</span>
           </Link>
           <span

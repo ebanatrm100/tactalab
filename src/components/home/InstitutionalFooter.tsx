@@ -8,8 +8,8 @@ export function InstitutionalFooter({ t }: InstitutionalFooterProps) {
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 md:grid-cols-3">
           <div>
-            <p className="text-lg font-black tracking-wide">TACTALAB</p>
-            <p className="mt-2 max-w-sm text-sm text-[#D9E3E6]">
+            <p className="text-lg font-extrabold tracking-tight" style={{ color: '#7CE8FF', textShadow: '0 0 18px rgba(124, 232, 255, 0.32)' }}>TACTALAB</p>
+            <p className="mt-2 max-w-sm text-sm" style={{ color: '#E8F6FA' }}>
               Universal Offline-First Classroom and Accessibility Engine.
             </p>
           </div>
