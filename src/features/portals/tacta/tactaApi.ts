@@ -153,6 +153,7 @@ export async function fetchTactaOverview(): Promise<TactaOverview & { fromOfflin
   const endpointKey = '/api/tacta/overview';
   try {
     const result = await requestJson<TactaOverview>(endpointKey);
+    // Counts and security flags are safe offline; this body has no personal data.
     const userId = currentUserId();
     if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
     return result;
@@ -171,7 +172,8 @@ export async function fetchTactaTeam(): Promise<TactaTeam & { fromOfflineCache?:
   try {
     const result = await requestJson<TactaTeam>(endpointKey);
     const userId = currentUserId();
-    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    // Developer roster rows include names and emails: keep them out of IndexedDB.
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result, { persist: false });
     return result;
   } catch (error) {
     const userId = currentUserId();
@@ -200,7 +202,8 @@ export async function fetchTactaAuditLogs(): Promise<TactaAuditLogsResponse & { 
   try {
     const result = await requestJson<TactaAuditLogsResponse>(endpointKey);
     const userId = currentUserId();
-    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    // Audit logs may include actor identifiers and events: never written offline.
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result, { persist: false });
     return result;
   } catch (error) {
     const userId = currentUserId();

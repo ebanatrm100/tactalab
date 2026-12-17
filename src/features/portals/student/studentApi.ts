@@ -69,7 +69,18 @@ export async function fetchStudentWorkspace(): Promise<StudentWorkspaceData & { 
     }
     const result = data as StudentWorkspaceData;
     const userId = currentUserId();
-    if (userId) void saveWorkspaceSnapshot(userId, ENDPOINT_KEY, result);
+    // Only placement and identity are stored; lesson and progress data stay out of IndexedDB.
+    if (userId) {
+      const safe = {
+        ok: true as const,
+        student: result.student,
+        placement: result.placement,
+        promotionHistory: [],
+        assignedLessons: [],
+        personalProgress: [],
+      };
+      void saveWorkspaceSnapshot(userId, ENDPOINT_KEY, safe);
+    }
     return result;
   } catch (error) {
     const userId = currentUserId();

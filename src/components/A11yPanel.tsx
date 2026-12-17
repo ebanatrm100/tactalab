@@ -229,7 +229,7 @@ export function A11yPanel({ open, onClose }: { open: boolean; onClose: () => voi
               checked={a11y.dyslexiaFont}
               onChange={(value) => setA11y({ dyslexiaFont: value })}
               label={t('dyslexiaFont')}
-              description="OpenDyslexic is bundled so it works offline."
+              description="Uses a high-contrast system font so it works offline."
             />
             <Toggle
               checked={a11y.readingRuler}

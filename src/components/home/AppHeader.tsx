@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
+import { InstallAppButton } from '../InstallAppButton';
 import { LANG_LABEL, LANDING_LANGUAGES } from '../../lib/landingLanguages';
 
 interface AppHeaderProps {
@@ -40,9 +41,11 @@ export function AppHeader({ lang, onLanguage, onOpenAccessibility, t }: AppHeade
             ))}
           </select>
 
+          <InstallAppButton className="hidden md:inline-flex" />
+
           <button
             type="button"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#C8D8DA] bg-surface px-4 font-bold text-[#142E40] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#C8D8DA] bg-surface px-3 font-bold text-[#142E40] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B] sm:px-4"
             onClick={onOpenAccessibility}
             aria-label={`${t('accessibility')} — ${t('openSettings')}`} aria-haspopup="dialog"
           >

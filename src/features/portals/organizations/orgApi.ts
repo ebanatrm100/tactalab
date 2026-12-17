@@ -140,7 +140,10 @@ export async function fetchOrganizationOverview(): Promise<OrganizationOverview 
   try {
     const result = await requestJson<OrganizationOverview>(endpointKey);
     const userId = currentUserId();
-    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    if (userId) {
+      // Organisation metadata and aggregate counts are safe offline.
+      void saveWorkspaceSnapshot(userId, endpointKey, result);
+    }
     return result;
   } catch (error) {
     const userId = currentUserId();
@@ -174,7 +177,8 @@ export async function fetchOrganizationMembers(): Promise<OrganizationMembersRes
   try {
     const result = await requestJson<OrganizationMembersResponse>(endpointKey);
     const userId = currentUserId();
-    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    // Member records include names, emails and roles: do not write them offline.
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result, { persist: false });
     return result;
   } catch (error) {
     const userId = currentUserId();

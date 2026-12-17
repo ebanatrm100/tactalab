@@ -178,12 +178,30 @@ async function requestJson<T>(path: string, options: { method?: string; body?: u
   return data as T;
 }
 
+const PUBLIC_USER_FIELDS = ['id', 'name', 'role', 'status', 'schoolId'] as const;
+
+function safeSchoolUsers(users: SchoolUser[]): SchoolUser[] {
+  return users.map((user) => {
+    const safe: Partial<SchoolUser> = {};
+    for (const field of PUBLIC_USER_FIELDS) {
+      const value = user[field];
+      if (value === undefined) continue;
+      (safe as Record<string, unknown>)[field] = value;
+    }
+    return safe as SchoolUser;
+  });
+}
+
 export async function fetchSchoolOverview(): Promise<SchoolOverview & { fromOfflineCache?: boolean }> {
   const endpointKey = '/api/school/overview';
   try {
     const result = await requestJson<SchoolOverview>(endpointKey);
     const userId = currentUserId();
-    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    if (userId) {
+        // Counts, class names and student names are safe offline. Emails and
+      // private user records stay out of IndexedDB and are shown when online.
+      void saveWorkspaceSnapshot(userId, endpointKey, result);
+    }
     return result;
   } catch (error) {
     const userId = currentUserId();
@@ -238,7 +256,11 @@ export async function fetchSchoolUsers(): Promise<{ ok: true; schoolId: string; 
   try {
     const result = await requestJson<{ ok: true; schoolId: string; users: SchoolUser[] }>(endpointKey);
     const userId = currentUserId();
-    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    if (userId) {
+      // Names and roles are safe offline. Emails and private user records are
+      // never written to IndexedDB and refresh on the next online request.
+      void saveWorkspaceSnapshot(userId, endpointKey, { ...result, users: safeSchoolUsers(result.users) });
+    }
     return result;
   } catch (error) {
     const userId = currentUserId();

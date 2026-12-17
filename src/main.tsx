@@ -15,13 +15,22 @@ createRoot(container).render(
   </BrowserRouter>,
 );
 
-// Service worker is only registered for the production build so `npm run dev`
-// never serves stale assets.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Register the service worker for every origin. It keeps /api/* strictly
+// network-only and preloads the app shell, so the app can be installed and used offline.
+if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    // Dev-only safety: do not register a stale manifest while editing source.
+    if (import.meta.env.DEV) {
+      navigator.serviceWorker
+        .getRegistration()
+        .then((registration) => registration?.unregister())
+        .catch(() => undefined);
+      return;
+    }
     navigator.serviceWorker
       .register('/sw.js')
       .then((registration) => {
+        if (!registration) return;
         registration.addEventListener('updatefound', () => {
           const installingWorker = registration.installing;
           if (!installingWorker) return;

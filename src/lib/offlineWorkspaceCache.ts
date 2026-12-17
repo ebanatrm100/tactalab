@@ -17,12 +17,20 @@ export function isWorkspaceCacheKeyForUser(key: string, userId: string): boolean
   return key.startsWith(`${PREFIX}${userId}:`);
 }
 
+export type WorkspaceSnapshotOptions = { persist?: boolean };
+
+/**
+ * Save a successful GET result so it can be read when offline.
+ * Sensitive or generated data passes { persist: false } and is never written.
+ */
 export async function saveWorkspaceSnapshot<T>(
   userId: string,
   endpointKey: string,
   data: T,
+  options: WorkspaceSnapshotOptions = {},
 ): Promise<void> {
   if (!userId || !endpointKey) return;
+  if (options?.persist === false) return;
   await idbPut('kv', {
     key: workspaceCacheKey(userId, endpointKey),
     value: {

@@ -6,6 +6,7 @@ import { tts } from '../lib/speech';
 import { useApp, useT } from '../state/AppContext';
 import { canRoleAccessRoute } from '../lib/portals';
 import type { Role } from '../types';
+import { InstallAppButton } from './InstallAppButton';
 import { A11yPanel } from './A11yPanel';
 import { EmergencySos } from './EmergencySos';
 import { Modal, ReadingRuler } from './ui';
@@ -259,6 +260,8 @@ export function Shell() {
                 <option value="en">EN</option>
                 <option value="rw">RW</option>
               </select>
+
+              <InstallAppButton className="hidden lg:inline-flex" />
 
               <button
                 type="button"
