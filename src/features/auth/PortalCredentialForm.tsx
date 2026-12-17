@@ -26,6 +26,8 @@ interface PortalCredentialFormProps {
   layout?: 'centered' | 'split';
   /** Optional brand/context panel content forwarded to PortalAuthLayout for split layouts. */
   asideContent?: ReactNode;
+  /** Optional max width forwarded to PortalAuthLayout. */
+  maxWidth?: '5xl' | '6xl';
 }
 
 const inputClass =
@@ -49,6 +51,7 @@ export function PortalCredentialForm({
   submitLabel = 'Sign in',
   layout = 'centered',
   asideContent,
+  maxWidth = '5xl',
 }: PortalCredentialFormProps) {
   const { login, logout } = useApp();
   const t = useT();
@@ -97,7 +100,7 @@ export function PortalCredentialForm({
   };
 
   return (
-    <PortalAuthLayout portalId={portalId} error={error} layout={layout} asideContent={asideContent}>
+    <PortalAuthLayout portalId={portalId} error={error} layout={layout} asideContent={asideContent} maxWidth={maxWidth}>
       {beforeFields}
 
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
@@ -106,14 +109,14 @@ export function PortalCredentialForm({
             <label
               className="mb-1 block text-sm font-bold"
               htmlFor="portal-code"
-              style={{ color: '#203746' }}
+              style={{ color: '#173344' }}
             >
               {codeLabel}
             </label>
             <input
               id="portal-code"
               className={inputClass}
-              style={{ borderColor: '#D9E3E6', color: '#203746', background: '#FFFFFF' }}
+              style={{ borderColor: '#C8D8DA', color: '#173344', background: '#FFFFFF' }}
               type="text"
               autoComplete="organization"
               value={code}
@@ -130,14 +133,14 @@ export function PortalCredentialForm({
           <label
             className="mb-1 block text-sm font-bold"
             htmlFor="portal-identifier"
-            style={{ color: '#203746' }}
+            style={{ color: '#173344' }}
           >
             {identifierLabel}
           </label>
           <input
             id="portal-identifier"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', color: '#203746', background: '#FFFFFF' }}
+            style={{ borderColor: '#C8D8DA', color: '#173344', background: '#FFFFFF' }}
             type={identifierType}
             autoComplete={identifierAutoComplete}
             value={identifier}
@@ -153,7 +156,7 @@ export function PortalCredentialForm({
           <label
             className="mb-1 block text-sm font-bold"
             htmlFor="portal-password"
-            style={{ color: '#203746' }}
+            style={{ color: '#173344' }}
           >
             {passwordLabel}
           </label>
@@ -161,7 +164,7 @@ export function PortalCredentialForm({
             <input
               id="portal-password"
               className={inputClass}
-              style={{ borderColor: '#D9E3E6', color: '#203746', background: '#FFFFFF' }}
+              style={{ borderColor: '#C8D8DA', color: '#173344', background: '#FFFFFF' }}
               type={showPassword ? 'text' : 'password'}
               autoComplete={passwordAutoComplete}
               value={password}
@@ -183,7 +186,7 @@ export function PortalCredentialForm({
           </div>
         </div>
 
-        {notice ? <div className="text-sm" style={{ color: '#536773' }}>{notice}</div> : null}
+        {notice ? <div className="text-sm" style={{ color: '#425B69' }}>{notice}</div> : null}
 
         <button
           type="submit"

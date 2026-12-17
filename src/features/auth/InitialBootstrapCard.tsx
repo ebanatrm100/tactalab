@@ -41,7 +41,7 @@ export function InitialBootstrapCard({ role }: InitialBootstrapCardProps) {
       <div
         role="status"
         className="mb-6 rounded-xl border px-4 py-3 text-sm font-semibold"
-        style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#142E40' }}
+        style={{ borderColor: '#C8D8DA', background: '#E8F0F2', color: '#142E40' }}
       >
         Initial account created. Sign in below with your new email and password.
       </div>
@@ -90,7 +90,7 @@ export function InitialBootstrapCard({ role }: InitialBootstrapCardProps) {
     <section
       aria-labelledby="bootstrap-title"
       className="mb-6 rounded-xl border p-4 sm:p-5"
-      style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' }}
+      style={{ borderColor: '#C8D8DA', background: '#E8F0F2', color: '#173344' }}
     >
       <p className="text-xs font-black tracking-[0.14em]" style={{ color: '#0D8278' }}>
         FIRST-TIME SERVER SETUP
@@ -98,7 +98,7 @@ export function InitialBootstrapCard({ role }: InitialBootstrapCardProps) {
       <h2 id="bootstrap-title" className="mt-1 text-lg font-black" style={{ color: '#142E40' }}>
         Create the first {role === 'director' ? 'director' : 'developer'} account
       </h2>
-      <p className="mt-1 text-sm" style={{ color: '#536773' }}>
+      <p className="mt-1 text-sm" style={{ color: '#425B69' }}>
         No server accounts exist yet. Create the first account from your own credentials. This form
         disappears after setup.
       </p>
@@ -107,7 +107,7 @@ export function InitialBootstrapCard({ role }: InitialBootstrapCardProps) {
         <p
           role="alert"
           className="mt-3 rounded-xl border px-3 py-2 text-sm font-semibold"
-          style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#142E40' }}
+          style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#142E40' }}
         >
           {error}
         </p>
@@ -115,13 +115,13 @@ export function InitialBootstrapCard({ role }: InitialBootstrapCardProps) {
 
       <form className="mt-4 space-y-3" onSubmit={onSubmit} noValidate>
         <div>
-          <label className="mb-1 block text-sm font-bold" htmlFor="bootstrap-name" style={{ color: '#203746' }}>
+          <label className="mb-1 block text-sm font-bold" htmlFor="bootstrap-name" style={{ color: '#173344' }}>
             Name
           </label>
           <input
             id="bootstrap-name"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+            style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
             type="text"
             autoComplete="name"
             value={name}
@@ -130,13 +130,13 @@ export function InitialBootstrapCard({ role }: InitialBootstrapCardProps) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-bold" htmlFor="bootstrap-email" style={{ color: '#203746' }}>
+          <label className="mb-1 block text-sm font-bold" htmlFor="bootstrap-email" style={{ color: '#173344' }}>
             Email
           </label>
           <input
             id="bootstrap-email"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+            style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
             type="email"
             autoComplete="email"
             value={email}
@@ -146,13 +146,13 @@ export function InitialBootstrapCard({ role }: InitialBootstrapCardProps) {
         </div>
         {role === 'director' ? (
           <div>
-            <label className="mb-1 block text-sm font-bold" htmlFor="bootstrap-school" style={{ color: '#203746' }}>
+            <label className="mb-1 block text-sm font-bold" htmlFor="bootstrap-school" style={{ color: '#173344' }}>
               School code or identifier (optional)
             </label>
             <input
               id="bootstrap-school"
               className={inputClass}
-              style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+              style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
               type="text"
               value={schoolId}
               onChange={(event) => setSchoolId(event.target.value)}
@@ -161,13 +161,13 @@ export function InitialBootstrapCard({ role }: InitialBootstrapCardProps) {
           </div>
         ) : null}
         <div>
-          <label className="mb-1 block text-sm font-bold" htmlFor="bootstrap-password" style={{ color: '#203746' }}>
+          <label className="mb-1 block text-sm font-bold" htmlFor="bootstrap-password" style={{ color: '#173344' }}>
             Password (minimum 8 characters)
           </label>
           <input
             id="bootstrap-password"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+            style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -180,14 +180,14 @@ export function InitialBootstrapCard({ role }: InitialBootstrapCardProps) {
           <label
             className="mb-1 block text-sm font-bold"
             htmlFor="bootstrap-confirm-password"
-            style={{ color: '#203746' }}
+            style={{ color: '#173344' }}
           >
             Confirm password
           </label>
           <input
             id="bootstrap-confirm-password"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+            style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
             type="password"
             autoComplete="new-password"
             value={confirmPassword}

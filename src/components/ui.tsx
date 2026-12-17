@@ -280,6 +280,89 @@ export function ReadingRuler() {
 /* ------------------------------------------------------------------ */
 /* Progress bar                                                       */
 /* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+/* Shared UI states                                                   */
+/* ------------------------------------------------------------------ */
+export function EmptyState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="card flex flex-col items-center justify-center gap-3 py-10 text-center">
+      <h3 className="text-lg font-bold" style={{ color: 'var(--fg)' }}>
+        {title}
+      </h3>
+      {description ? <p className="hint max-w-md">{description}</p> : null}
+      {action ? <div className="mt-2">{action}</div> : null}
+    </div>
+  );
+}
+
+export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+  return (
+    <div className="card" role="status">
+      <p className="hint">{label}</p>
+      <div className="mt-3 h-3 w-2/3 animate-pulse rounded-full" style={{ background: 'var(--bg-soft)' }} />
+      <div className="mt-2 h-3 w-1/2 animate-pulse rounded-full" style={{ background: 'var(--bg-soft)' }} />
+    </div>
+  );
+}
+
+export function ErrorAlert({
+  title = 'Something went wrong',
+  message,
+  onRetry,
+}: {
+  title?: string;
+  message: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="card space-y-2"
+      style={{ borderColor: '#92140C', color: '#92140C', background: '#FDE8E6' }}
+    >
+      <p className="font-semibold">{title}</p>
+      <p className="text-sm">{message}</p>
+      {onRetry ? (
+        <button type="button" className="btn btn-secondary mt-2" onClick={onRetry}>
+          Try again
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function StatusBanner({
+  tone = 'info',
+  children,
+}: {
+  tone?: 'info' | 'success' | 'warning' | 'error';
+  children: ReactNode;
+}) {
+  const toneStyles = {
+    info: { background: 'var(--bg-soft)', color: 'var(--fg)', borderColor: 'var(--border)' },
+    success: { background: '#E3F5EF', color: '#14603F', borderColor: '#0D8278' },
+    warning: { background: '#FBF0D9', color: '#7A5A12', borderColor: '#E9B85B' },
+    error: { background: '#FDE8E6', color: '#92140C', borderColor: '#92140C' },
+  }[tone];
+  return (
+    <div
+      role="status"
+      className="rounded-xl border px-4 py-3 text-sm font-semibold"
+      style={toneStyles}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function ProgressBar({
   value,
   max,

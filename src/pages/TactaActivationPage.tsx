@@ -95,12 +95,13 @@ export function TactaActivationPage() {
         title="Account activated"
         subtitle="Your developer account is ready to use."
         layout="split"
+        maxWidth="6xl"
         asideContent={asideContent}
       >
         <div
           role="status"
           className="rounded-xl border px-4 py-4 text-sm"
-          style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' }}
+          style={{ borderColor: '#C8D8DA', background: '#DCE8EA', color: '#173344' }}
         >
           <p className="font-bold" style={{ color: '#142E40' }}>
             Your developer account has been activated successfully.
@@ -133,14 +134,14 @@ export function TactaActivationPage() {
           <label
             className="mb-1 block text-sm font-bold"
             htmlFor="tacta-activate-identifier"
-            style={{ color: '#203746' }}
+            style={{ color: '#173344' }}
           >
             Developer Email / Identifier
           </label>
           <input
             id="tacta-activate-identifier"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', color: '#203746', background: '#FFFFFF' }}
+            style={{ borderColor: '#C8D8DA', color: '#173344', background: '#FFFFFF' }}
             type="text"
             autoComplete="username"
             value={identifier}
@@ -156,14 +157,14 @@ export function TactaActivationPage() {
           <label
             className="mb-1 block text-sm font-bold"
             htmlFor="tacta-activate-token"
-            style={{ color: '#203746' }}
+            style={{ color: '#173344' }}
           >
             Activation Token (if provided)
           </label>
           <input
             id="tacta-activate-token"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', color: '#203746', background: '#FFFFFF' }}
+            style={{ borderColor: '#C8D8DA', color: '#173344', background: '#FFFFFF' }}
             type="text"
             autoComplete="off"
             value={token}
@@ -178,14 +179,14 @@ export function TactaActivationPage() {
           <label
             className="mb-1 block text-sm font-bold"
             htmlFor="tacta-activate-password"
-            style={{ color: '#203746' }}
+            style={{ color: '#173344' }}
           >
             New Password
           </label>
           <input
             id="tacta-activate-password"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', color: '#203746', background: '#FFFFFF' }}
+            style={{ borderColor: '#C8D8DA', color: '#173344', background: '#FFFFFF' }}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -201,14 +202,14 @@ export function TactaActivationPage() {
           <label
             className="mb-1 block text-sm font-bold"
             htmlFor="tacta-activate-confirm"
-            style={{ color: '#203746' }}
+            style={{ color: '#173344' }}
           >
             Confirm Password
           </label>
           <input
             id="tacta-activate-confirm"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', color: '#203746', background: '#FFFFFF' }}
+            style={{ borderColor: '#C8D8DA', color: '#173344', background: '#FFFFFF' }}
             type="password"
             autoComplete="new-password"
             value={confirmPassword}

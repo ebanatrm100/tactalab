@@ -66,7 +66,7 @@ export function AccessibilityIllustration() {
         { x: 408, y: 112, title: 'Braille', fill: '#62D5BC', ink: '#142E40' },
         { x: 408, y: 152, title: 'Audio', fill: '#142E40', ink: '#62D5BC' },
         { x: 408, y: 192, title: 'Captions', fill: '#E9B85B', ink: '#142E40' },
-        { x: 408, y: 232, title: 'Easy-Read', fill: '#F3F7F7', ink: '#142E40' },
+        { x: 408, y: 232, title: 'Easy-Read', fill: '#E8F0F2', ink: '#142E40' },
         { x: 408, y: 272, title: 'Tactile', fill: '#62D5BC', ink: '#142E40' },
       ].map((node) => (
         <g key={node.title}>
@@ -93,7 +93,7 @@ export function AccessibilityIllustration() {
         </g>
       ))}
 
-      <text x="320" y="340" textAnchor="middle" fontSize="14" fill="#536773">
+      <text x="320" y="340" textAnchor="middle" fontSize="14" fill="#425B69">
         Works offline, on a phone or a laptop
       </text>
     </svg>

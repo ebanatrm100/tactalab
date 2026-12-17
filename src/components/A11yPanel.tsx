@@ -12,7 +12,7 @@ const CONTRASTS: { value: ContrastTheme; key: string; bg: string; fg: string }[]
 ];
 
 const READING_THEMES: { value: ReadingTheme; label: string; bg: string; fg: string }[] = [
-  { value: 'standard', label: 'Standard', bg: '#F3F7F7', fg: '#203746' },
+  { value: 'standard', label: 'Standard', bg: '#E8F0F2', fg: '#173344' },
   { value: 'low-vision-dark', label: 'Low-Vision Dark', bg: '#000000', fg: '#FFE600' },
   { value: 'low-vision-light', label: 'Low-Vision Light', bg: '#FFFFFF', fg: '#000000' },
   { value: 'warm-paper', label: 'Warm Paper', bg: '#FAF5E4', fg: '#1E242B' },

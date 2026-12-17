@@ -9,7 +9,7 @@ export interface ReadingThemeContrast {
 }
 
 export const READING_THEMES: Record<string, ReadingThemeContrast> = {
-  standard: { foreground: '#203746', background: '#F3F7F7' },
+  standard: { foreground: '#173344', background: '#E8F0F2' },
   'low-vision-dark': { foreground: '#FFFFFF', background: '#000000' },
   'low-vision-light': { foreground: '#000000', background: '#FFFFFF' },
   'warm-paper': { foreground: '#1E242B', background: '#FAF5E4' },

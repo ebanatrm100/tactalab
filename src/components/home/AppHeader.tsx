@@ -13,7 +13,7 @@ export function AppHeader({ lang, onLanguage, onOpenAccessibility, t }: AppHeade
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#D9E3E6] bg-[#142E40]/95 text-white backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-[#C8D8DA] bg-[#142E40]/95 text-white backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
         <a
           href="/"
@@ -29,7 +29,7 @@ export function AppHeader({ lang, onLanguage, onOpenAccessibility, t }: AppHeade
           </label>
           <select
             id="landing-language"
-            className="min-h-11 rounded-xl border border-[#D9E3E6] bg-surface px-3 text-base font-semibold text-[#203746]"
+            className="min-h-11 rounded-xl border border-[#C8D8DA] bg-surface px-3 text-base font-semibold text-[#173344]"
             value={lang}
             onChange={(event) => onLanguage(event.target.value)}
           >
@@ -42,7 +42,7 @@ export function AppHeader({ lang, onLanguage, onOpenAccessibility, t }: AppHeade
 
           <button
             type="button"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D9E3E6] bg-surface px-4 font-bold text-[#142E40] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#C8D8DA] bg-surface px-4 font-bold text-[#142E40] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
             onClick={onOpenAccessibility}
             aria-label={`${t('accessibility')} — ${t('openSettings')}`} aria-haspopup="dialog"
           >
@@ -52,7 +52,7 @@ export function AppHeader({ lang, onLanguage, onOpenAccessibility, t }: AppHeade
 
           <button
             type="button"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D9E3E6] bg-surface px-3 text-[#142E40] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B] md:hidden"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#C8D8DA] bg-surface px-3 text-[#142E40] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B] md:hidden"
             aria-expanded={menuOpen}
             aria-controls="landing-nav"
             aria-label={menuOpen ? t('close') : 'Show navigation'}
@@ -64,7 +64,7 @@ export function AppHeader({ lang, onLanguage, onOpenAccessibility, t }: AppHeade
       </div>
 
       {menuOpen ? (
-        <nav id="landing-nav" aria-label="Main" className="border-t border-[#D9E3E6] bg-surface px-4 py-3 md:hidden">
+        <nav id="landing-nav" aria-label="Main" className="border-t border-[#C8D8DA] bg-surface px-4 py-3 md:hidden">
           <a href="#portals" className="block rounded-lg px-2 py-3 font-semibold text-[#142E40]">
             {t('portals')}
           </a>

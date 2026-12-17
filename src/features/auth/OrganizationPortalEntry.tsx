@@ -5,6 +5,17 @@ export function OrganizationPortalEntry() {
   return (
     <PortalCredentialForm
       portalId="organization"
+      layout="split"
+      asideContent={
+        <div className="space-y-3">
+          <p className="text-sm font-semibold" style={{ color: '#62D5BC' }}>
+            Institutional access
+          </p>
+          <p className="text-sm" style={{ color: '#E8F6FA' }}>
+            Review approved programmes and de-identified inclusion reports for linked schools.
+          </p>
+        </div>
+      }
       codeLabel="Verified organization code or identifier"
       codePlaceholder="Enter your organization code"
       identifierLabel="Member email"

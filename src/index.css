@@ -18,18 +18,18 @@
   --color-teal: #0d8278;
   --color-mint: #62d5bc;
   --color-gold: #e9b85b;
-  --color-bg-soft: #F3F7F7;
+  --color-bg-soft: #E8F0F2;
   --color-surface: #FFFFFF;
-  --color-text-main: #203746;
-  --color-text-secondary: #536773;
-  --color-border: #D9E3E6;
+  --color-text-main: #173344;
+  --color-text-secondary: #425B69;
+  --color-border: #C8D8DA;
   /* Legacy names stay mapped so every existing page keeps working. */
-  --bg: #F3F7F7;
-  --bg-soft: #F3F7F7;
+  --bg: #E8F0F2;
+  --bg-soft: #DCE8EA;
   --card: #FFFFFF;
-  --fg: #203746;
-  --muted: #536773;
-  --border: #D9E3E6;
+  --fg: #173344;
+  --muted: #425B69;
+  --border: #C8D8DA;
   --accent: #0D8278;
   --accent-strong: #0b6b61;
   --accent-soft: #e6f5f1;
@@ -50,12 +50,12 @@
   --accent-strong: #0b6b61;
   --accent-soft: #e6f5f1;
   --accent-contrast: #ffffff;
-  --fg: #203746;
-  --muted: #536773;
-  --bg: #f3f7f7;
-  --bg-soft: #f3f7f7;
+  --fg: #173344;
+  --muted: #425B69;
+  --bg: #E8F0F2;
+  --bg-soft: #DCE8EA;
   --card: #ffffff;
-  --border: #d9e3e6;
+  --border: #C8D8DA;
   --focus: #0d8278;
 }
 
@@ -64,12 +64,12 @@
 /* ------------------------------------------------------------------ */
 :root {
   --font-scale: 1;
-  --bg: #f4f8f6;
-  --bg-soft: #e8f1ec;
+  --bg: #E8F0F2;
+  --bg-soft: #DCE8EA;
   --card: #ffffff;
-  --fg: #0f231c;
-  --muted: #3d584d;
-  --border: #a9c4b8;
+  --fg: #173344;
+  --muted: #425B69;
+  --border: #C8D8DA;
   --accent: #065141;
   --accent-strong: #044034;
   --accent-soft: #d8eee4;
@@ -642,17 +642,17 @@ html:has(.home-portal) {
   --color-teal: #0D8278;
   --color-mint: #62D5BC;
   --color-gold: #E9B85B;
-  --color-bg-soft: #F3F7F7;
+  --color-bg-soft: #E8F0F2;
   --color-surface: #FFFFFF;
-  --color-text-main: #203746;
-  --color-text-secondary: #536773;
-  --color-border: #D9E3E6;
-  --bg: #F3F7F7;
-  --bg-soft: #F3F7F7;
+  --color-text-main: #173344;
+  --color-text-secondary: #425B69;
+  --color-border: #C8D8DA;
+  --bg: #E8F0F2;
+  --bg-soft: #DCE8EA;
   --card: #FFFFFF;
-  --fg: #203746;
-  --muted: #536773;
-  --border: #D9E3E6;
+  --fg: #173344;
+  --muted: #425B69;
+  --border: #C8D8DA;
   --accent: #0D8278;
   --accent-strong: #0B6B61;
   --accent-soft: #E6F5F1;
@@ -803,12 +803,12 @@ html:has(.home-portal) {
 /* Research-backed low-vision reading themes (Phase 10)                */
 /* ------------------------------------------------------------------ */
 :root[data-reading-theme='standard'] {
-  --bg: #F3F7F7;
-  --bg-soft: #F3F7F7;
+  --bg: #E8F0F2;
+  --bg-soft: #DCE8EA;
   --card: #FFFFFF;
-  --fg: #203746;
-  --muted: #536773;
-  --border: #D9E3E6;
+  --fg: #173344;
+  --muted: #425B69;
+  --border: #C8D8DA;
   --accent: #0D8278;
   --accent-strong: #0B6B61;
   --accent-soft: #E6F5F1;
@@ -904,7 +904,7 @@ body {
 /* ------------------------------------------------------------------ */
 .tactalab-canvas {
   position: relative;
-  background-color: #F3F7F7;
+  background-color: #E8F0F2;
   background-image:
     radial-gradient(circle at 12% 10%, rgba(13, 130, 120, 0.08), transparent 42%),
     radial-gradient(circle at 88% 85%, rgba(20, 46, 64, 0.07), transparent 45%);
@@ -952,4 +952,35 @@ body {
 :root[data-contrast='black-white'] .tactalab-canvas::before {
   content: none !important;
   background: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Global app background and root surface                              */
+/* ------------------------------------------------------------------ */
+:root {
+  --color-app-bg: #E8F0F2;
+  --color-app-bg-secondary: #DCE8EA;
+}
+
+#root {
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, rgba(20, 46, 64, 0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+:root[data-reading-theme='low-vision-dark'] #root {
+  background: #000000 !important;
+  background-image: none !important;
+}
+
+:root[data-reading-theme='low-vision-light'] #root {
+  background: #FFFFFF !important;
+  background-image: none !important;
+}
+
+:root[data-contrast='yellow-black'] #root,
+:root[data-contrast='white-black'] #root,
+:root[data-contrast='black-white'] #root {
+  background-image: none !important;
 }

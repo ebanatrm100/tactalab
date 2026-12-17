@@ -43,6 +43,7 @@ export function TactaPortalEntry() {
     <PortalCredentialForm
       portalId="tacta"
       layout="split"
+      maxWidth="6xl"
       asideContent={asideContent}
       identifierLabel="Email or registered developer identifier"
       identifierType="text"
@@ -63,7 +64,7 @@ export function TactaPortalEntry() {
         </div>
       }
       notice={
-        <p className="rounded-xl border px-4 py-3" style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' }}>
+        <p className="rounded-xl border px-4 py-3" style={{ borderColor: '#C8D8DA', background: '#DCE8EA', color: '#173344' }}>
           Authorized TACTALAB developers only. Never share your developer credentials.
         </p>
       }

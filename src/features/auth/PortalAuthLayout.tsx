@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../../components/home/BrandLogo';
+import { InstitutionalFooter } from '../../components/home/InstitutionalFooter';
 import type { PortalId } from '../../lib/portals';
 import { PORTAL_ACCENTS, PORTAL_META } from './portalAuth';
+import { useT } from '../../state/AppContext';
 
 interface PortalAuthLayoutProps {
   portalId?: PortalId;
@@ -16,6 +18,8 @@ interface PortalAuthLayoutProps {
   layout?: 'centered' | 'split';
   /** Optional brand/context panel content rendered beside the card when layout='split'. */
   asideContent?: ReactNode;
+  /** Optional max width for the auth shell. */
+  maxWidth?: '5xl' | '6xl';
 }
 
 export function PortalAuthLayout({
@@ -28,7 +32,9 @@ export function PortalAuthLayout({
   children,
   layout = 'centered',
   asideContent,
+  maxWidth = '5xl',
 }: PortalAuthLayoutProps) {
+  const t = useT();
   const meta = portalId ? PORTAL_META[portalId] : null;
   const accentSet = portalId ? PORTAL_ACCENTS[portalId] : null;
   const accent = accentSet?.accent ?? '#0D8278';
@@ -40,17 +46,18 @@ export function PortalAuthLayout({
   const displayTitle = title ?? meta?.title ?? 'TACTALAB';
   const displaySubtitle = subtitle ?? meta?.subtitle ?? '';
   const isSplit = layout === 'split';
+  const widthClass = maxWidth === '6xl' ? 'max-w-6xl' : 'max-w-5xl';
 
   return (
-    <div className="tactalab-canvas min-h-screen" style={{ background: '#F3F7F7', color: '#203746' }}>
+    <div className="tactalab-canvas flex min-h-screen flex-col" style={{ background: '#E8F0F2', color: '#173344' }}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-[#142E40]"
       >
         Skip to main content
       </a>
-      <header style={{ background: '#142E40', color: '#FFFFFF' }} className="border-b border-[#D9E3E6]">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 py-4">
+      <header style={{ background: '#142E40', color: '#FFFFFF' }} className="border-b border-[#C8D8DA]">
+        <div className={`mx-auto flex w-full ${widthClass} flex-wrap items-center gap-3 px-4 py-4`}>
           <Link
             to="/"
             className="flex items-center gap-2.5 rounded-lg no-underline text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
@@ -68,7 +75,7 @@ export function PortalAuthLayout({
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <main id="main-content" tabIndex={-1} className={`mx-auto w-full ${widthClass} px-4 py-8 sm:px-6`}>
         <Link
           to="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold no-underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
@@ -82,7 +89,7 @@ export function PortalAuthLayout({
             <aside
               aria-label="TACTALAB brand and context"
               className="rounded-2xl p-6 text-white shadow-xl"
-              style={{ background: '#142E40', border: '1px solid #D9E3E6' }}
+              style={{ background: '#142E40', border: '1px solid #C8D8DA' }}
             >
               <BrandLogo variant="dark-surface" className="h-10 w-10" textClassName="text-xl" showSubtitle={false} />
               <p className="mt-4 text-xs font-black tracking-[0.14em]" style={{ color: '#62D5BC' }}>
@@ -96,13 +103,13 @@ export function PortalAuthLayout({
 
             <section
               className="rounded-2xl border bg-white p-6 shadow-xl sm:p-8"
-              style={{ background: '#FFFFFF', borderColor: '#D9E3E6', borderTop: `4px solid ${accent}` }}
+              style={{ background: '#FFFFFF', borderColor: '#C8D8DA', borderTop: `4px solid ${accent}` }}
             >
               <h1 className="text-2xl font-black sm:text-3xl" style={{ color: '#142E40' }}>
                 {displayTitle}
               </h1>
               {displaySubtitle ? (
-                <p className="mt-2 text-sm sm:text-base" style={{ color: '#536773' }}>
+                <p className="mt-2 text-sm sm:text-base" style={{ color: '#425B69' }}>
                   {displaySubtitle}
                 </p>
               ) : null}
@@ -112,13 +119,13 @@ export function PortalAuthLayout({
         ) : (
           <section
             className="mt-4 rounded-2xl border bg-white p-6 shadow-xl sm:p-8"
-            style={{ background: '#FFFFFF', borderColor: '#D9E3E6', borderTop: `4px solid ${accent}` }}
+            style={{ background: '#FFFFFF', borderColor: '#C8D8DA', borderTop: `4px solid ${accent}` }}
           >
             <h1 className="text-2xl font-black sm:text-3xl" style={{ color: '#142E40' }}>
               {displayTitle}
             </h1>
             {displaySubtitle ? (
-              <p className="mt-2 text-sm sm:text-base" style={{ color: '#536773' }}>
+              <p className="mt-2 text-sm sm:text-base" style={{ color: '#425B69' }}>
                 {displaySubtitle}
               </p>
             ) : null}
@@ -126,6 +133,7 @@ export function PortalAuthLayout({
           </section>
         )}
       </main>
+      <InstitutionalFooter t={t} />
     </div>
   );
 }
@@ -142,7 +150,7 @@ function renderAuthBody(error: string | undefined, status: string | undefined, c
             ? 'mt-4 rounded-xl border px-4 py-3 text-sm font-semibold'
             : 'sr-only'
         }
-        style={error ? { borderColor: '#D9E3E6', background: '#F3F7F7', color: '#142E40' } : undefined}
+        style={error ? { borderColor: '#C8D8DA', background: '#E8F0F2', color: '#142E40' } : undefined}
       >
         {error}
       </div>
@@ -151,7 +159,7 @@ function renderAuthBody(error: string | undefined, status: string | undefined, c
         role="status"
         aria-live="polite"
         className={status ? 'mt-4 rounded-xl border px-4 py-3 text-sm' : 'sr-only'}
-        style={status ? { borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' } : undefined}
+        style={status ? { borderColor: '#C8D8DA', background: '#E8F0F2', color: '#173344' } : undefined}
       >
         {status}
       </div>

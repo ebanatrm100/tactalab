@@ -99,7 +99,7 @@ interface PortalGridProps {
 
 export function PortalGrid({ portals = PORTALS }: PortalGridProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       {portals.map((portal) => (
         <PortalCard key={portal.key} portal={portal} />
       ))}

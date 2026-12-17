@@ -30,7 +30,7 @@ export function Login() {
 
   if (!ready) {
     return (
-      <div className="grid min-h-screen place-items-center px-4" style={{ background: '#F3F7F7', color: '#142E40' }}>
+      <div className="grid min-h-screen place-items-center px-4" style={{ background: '#E8F0F2', color: '#142E40' }}>
         <p role="status" className="text-lg font-bold">
           Loading your offline classroom…
         </p>
@@ -105,13 +105,13 @@ function DefaultLoginChooser({ invalidPortal }: { invalidPortal?: string }) {
                   <Link
                     to={getPortalRoute(id)}
                     className="flex h-full flex-col rounded-xl border p-4 no-underline transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
-                    style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+                    style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
                     aria-label={`Enter ${meta.badge} portal`}
                   >
                     <span className="text-sm font-black tracking-wide" style={{ color: '#0D8278' }}>
                       {meta.badge}
                     </span>
-                    <span className="mt-1 text-sm" style={{ color: '#536773' }}>
+                    <span className="mt-1 text-sm" style={{ color: '#425B69' }}>
                       {meta.subtitle}
                     </span>
                     <span className="mt-3 text-sm font-bold" style={{ color: '#0D8278' }}>

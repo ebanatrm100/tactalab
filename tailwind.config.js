@@ -12,6 +12,8 @@ export default {
         surface: 'var(--color-surface)',
         'text-main': 'var(--color-text-main)',
         'text-secondary': 'var(--color-text-secondary)',
+        'app-bg': 'var(--color-app-bg)',
+        'app-bg-secondary': 'var(--color-app-bg-secondary)',
         border: 'var(--color-border)',
       },
       fontFamily: {

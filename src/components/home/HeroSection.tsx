@@ -20,7 +20,7 @@ export function HeroSection({ t }: HeroSectionProps) {
           <p className="mt-5 max-w-xl text-lg text-white">
             One learning experience. Multiple accessible ways to understand, participate and succeed.
           </p>
-          <p className="mt-3 max-w-xl text-base text-[#D9E3E6]">
+          <p className="mt-3 max-w-xl text-base text-[#C8D8DA]">
             TACTALAB transforms standard learning materials into Braille, audio, captions, easy-read text
             and tactile pages. Teachers publish one lesson; learners choose how they read, hear or touch it.
           </p>

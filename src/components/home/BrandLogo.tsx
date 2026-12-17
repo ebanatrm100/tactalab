@@ -52,7 +52,7 @@ export function BrandLogo({
         {showSubtitle ? (
           <span
             className="text-xs font-medium"
-            style={{ color: dark ? '#E8F6FA' : '#203746' }}
+            style={{ color: dark ? '#E8F6FA' : '#173344' }}
           >
             Universal Offline-First Classroom and Accessibility Engine.
           </span>

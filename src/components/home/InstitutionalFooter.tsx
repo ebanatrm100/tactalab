@@ -4,7 +4,7 @@ interface InstitutionalFooterProps {
 
 export function InstitutionalFooter({ t }: InstitutionalFooterProps) {
   return (
-    <footer className="border-t border-[#D9E3E6] bg-[#142E40] text-white">
+    <footer className="border-t border-[#C8D8DA] bg-[#142E40] text-white">
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 md:grid-cols-3">
           <div>
@@ -17,7 +17,7 @@ export function InstitutionalFooter({ t }: InstitutionalFooterProps) {
             <h2 className="text-sm font-black uppercase tracking-wide text-[#62D5BC]">
               Accessibility statement
             </h2>
-            <p className="mt-2 text-sm text-[#D9E3E6]">
+            <p className="mt-2 text-sm text-[#C8D8DA]">
               TACTALAB targets WCAG 2.2 AA. One lesson becomes Braille, audio, captions, easy-read and
               tactile outputs, so learners with disabilities can take part in the same classroom.
             </p>

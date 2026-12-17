@@ -24,6 +24,17 @@ export function SchoolPortalEntry() {
   return (
     <PortalCredentialForm
       portalId="school"
+      layout="split"
+      asideContent={
+        <div className="space-y-3">
+          <p className="text-sm font-semibold" style={{ color: '#62D5BC' }}>
+            School workspace
+          </p>
+          <p className="text-sm" style={{ color: '#E8F6FA' }}>
+            Teachers use classroom tools and lesson accessibility. Directors manage staff, classes, and school reporting.
+          </p>
+        </div>
+      }
       codeLabel="School code or registered school identifier"
       codePlaceholder="Enter your registered school code"
       identifierLabel="Individual email or username"
@@ -53,9 +64,9 @@ export function SchoolPortalEntry() {
                     htmlFor={inputId}
                     className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 focus-within:ring-4 focus-within:ring-[#E9B85B]"
                     style={{
-                      borderColor: selected ? '#0D8278' : '#D9E3E6',
-                      background: selected ? '#F3F7F7' : '#FFFFFF',
-                      color: '#203746',
+                      borderColor: selected ? '#0D8278' : '#C8D8DA',
+                      background: selected ? '#DCE8EA' : '#FFFFFF',
+                      color: '#173344',
                     }}
                   >
                     <input
@@ -72,7 +83,7 @@ export function SchoolPortalEntry() {
                       <span className="block text-sm font-black" style={{ color: '#142E40' }}>
                         {option.label}
                       </span>
-                      <span className="mt-1 block text-sm" style={{ color: '#536773' }}>
+                      <span className="mt-1 block text-sm" style={{ color: '#425B69' }}>
                         {option.description}
                       </span>
                     </span>
@@ -86,7 +97,7 @@ export function SchoolPortalEntry() {
             <h2 className="text-sm font-black" style={{ color: '#142E40' }}>
               Step 2: Enter your school details
             </h2>
-            <p className="mt-1 text-sm" style={{ color: '#536773' }}>
+            <p className="mt-1 text-sm" style={{ color: '#425B69' }}>
               Use your own account. Contact your school administrator if you do not know your school
               code.
             </p>

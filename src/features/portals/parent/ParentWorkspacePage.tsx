@@ -11,11 +11,11 @@ const COLORS = {
   teal: '#0D8278',
   mint: '#62D5BC',
   gold: '#E9B85B',
-  bg: '#F3F7F7',
+  bg: '#DCE8EA',
   white: '#FFFFFF',
-  ink: '#203746',
-  muted: '#536773',
-  border: '#D9E3E6',
+  ink: '#173344',
+  muted: '#425B69',
+  border: '#C8D8DA',
 };
 
 function formatDate(value: string | number | null | undefined): string {

@@ -58,7 +58,7 @@ export function AccountActivationPage() {
         <div
           role="status"
           className="rounded-xl border px-4 py-4 text-sm"
-          style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' }}
+          style={{ borderColor: '#C8D8DA', background: '#E8F0F2', color: '#173344' }}
         >
           <p className="font-bold" style={{ color: '#142E40' }}>
             Your account has been activated successfully.
@@ -85,7 +85,7 @@ export function AccountActivationPage() {
     >
       <div
         className="mb-4 rounded-xl border px-4 py-3 text-sm"
-        style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' }}
+        style={{ borderColor: '#C8D8DA', background: '#E8F0F2', color: '#173344' }}
       >
         <p className="font-bold" style={{ color: '#142E40' }}>
           TACTALAB works offline without automated emails.
@@ -105,13 +105,13 @@ export function AccountActivationPage() {
       </div>
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
         <div>
-          <label className="mb-1 block text-sm font-bold" htmlFor="activate-token" style={{ color: '#203746' }}>
+          <label className="mb-1 block text-sm font-bold" htmlFor="activate-token" style={{ color: '#173344' }}>
             Activation Token
           </label>
           <input
             id="activate-token"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+            style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
             type="text"
             autoComplete="off"
             value={token}
@@ -122,13 +122,13 @@ export function AccountActivationPage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-bold" htmlFor="activate-password" style={{ color: '#203746' }}>
+          <label className="mb-1 block text-sm font-bold" htmlFor="activate-password" style={{ color: '#173344' }}>
             New Password (minimum 8 characters)
           </label>
           <input
             id="activate-password"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+            style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -143,14 +143,14 @@ export function AccountActivationPage() {
           <label
             className="mb-1 block text-sm font-bold"
             htmlFor="activate-confirm-password"
-            style={{ color: '#203746' }}
+            style={{ color: '#173344' }}
           >
             Confirm Password
           </label>
           <input
             id="activate-confirm-password"
             className={inputClass}
-            style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+            style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
             type="password"
             autoComplete="new-password"
             value={confirmPassword}

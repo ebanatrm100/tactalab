@@ -46,7 +46,7 @@ export function PortalInitialSetupCard({ portalKey, portalLabel }: PortalInitial
       <div
         role="alert"
         className="mb-6 rounded-xl border px-4 py-3 text-sm font-semibold"
-        style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#142E40' }}
+        style={{ borderColor: '#C8D8DA', background: '#E8F0F2', color: '#142E40' }}
       >
         Initial password set for the {portalLabel} portal. Sign in below with your new account and
         password.
@@ -100,7 +100,7 @@ export function PortalInitialSetupCard({ portalKey, portalLabel }: PortalInitial
     <section
       aria-labelledby={`portal-setup-title-${portalKey}`}
       className="mb-6 rounded-xl border p-4 sm:p-5"
-      style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' }}
+      style={{ borderColor: '#C8D8DA', background: '#E8F0F2', color: '#173344' }}
     >
       <p className="text-xs font-black tracking-[0.14em]" style={{ color: '#0D8278' }}>
         ONE-TIME SETUP
@@ -123,7 +123,7 @@ export function PortalInitialSetupCard({ portalKey, portalLabel }: PortalInitial
           {open ? 'Hide form' : 'Set Initial Password'}
         </button>
       </div>
-      <p className="mt-1 text-sm" style={{ color: '#536773' }}>
+      <p className="mt-1 text-sm" style={{ color: '#425B69' }}>
         The {portalLabel} portal does not have an initial password yet. Set it once here. This form
         disappears permanently after setup.
       </p>
@@ -139,7 +139,7 @@ export function PortalInitialSetupCard({ portalKey, portalLabel }: PortalInitial
             <p
               role="alert"
               className="rounded-xl border px-3 py-2 text-sm font-semibold"
-              style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#142E40' }}
+              style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#142E40' }}
             >
               {error}
             </p>
@@ -148,14 +148,14 @@ export function PortalInitialSetupCard({ portalKey, portalLabel }: PortalInitial
             <label
               className="mb-1 block text-sm font-bold"
               htmlFor={`portal-setup-name-${portalKey}`}
-              style={{ color: '#203746' }}
+              style={{ color: '#173344' }}
             >
               Full Name
             </label>
             <input
               id={`portal-setup-name-${portalKey}`}
               className={inputClass}
-              style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+              style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
               type="text"
               autoComplete="name"
               value={name}
@@ -167,14 +167,14 @@ export function PortalInitialSetupCard({ portalKey, portalLabel }: PortalInitial
             <label
               className="mb-1 block text-sm font-bold"
               htmlFor={`portal-setup-email-${portalKey}`}
-              style={{ color: '#203746' }}
+              style={{ color: '#173344' }}
             >
               Email or Account ID
             </label>
             <input
               id={`portal-setup-email-${portalKey}`}
               className={inputClass}
-              style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+              style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
               type="text"
               autoComplete="username"
               value={email}
@@ -186,14 +186,14 @@ export function PortalInitialSetupCard({ portalKey, portalLabel }: PortalInitial
             <label
               className="mb-1 block text-sm font-bold"
               htmlFor={`portal-setup-password-${portalKey}`}
-              style={{ color: '#203746' }}
+              style={{ color: '#173344' }}
             >
               Password (minimum 8 characters)
             </label>
             <input
               id={`portal-setup-password-${portalKey}`}
               className={inputClass}
-              style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+              style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
               type="password"
               autoComplete="new-password"
               value={password}
@@ -206,14 +206,14 @@ export function PortalInitialSetupCard({ portalKey, portalLabel }: PortalInitial
             <label
               className="mb-1 block text-sm font-bold"
               htmlFor={`portal-setup-confirm-${portalKey}`}
-              style={{ color: '#203746' }}
+              style={{ color: '#173344' }}
             >
               Confirm Password
             </label>
             <input
               id={`portal-setup-confirm-${portalKey}`}
               className={inputClass}
-              style={{ borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' }}
+              style={{ borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' }}
               type="password"
               autoComplete="new-password"
               value={confirmPassword}

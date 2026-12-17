@@ -15,9 +15,9 @@ export function UnauthorizedPage() {
     <section
       aria-labelledby="unauthorized-title"
       style={{
-        background: '#F3F7F7',
+        background: '#E8F0F2',
         color: '#142E40',
-        border: '1px solid #D9E3E6',
+        border: '1px solid #C8D8DA',
         borderRadius: '1rem',
         padding: '2rem',
         maxWidth: '40rem',
@@ -27,7 +27,7 @@ export function UnauthorizedPage() {
       <div
         style={{
           background: '#FFFFFF',
-          border: '1px solid #D9E3E6',
+          border: '1px solid #C8D8DA',
           borderRadius: '0.875rem',
           padding: '1.5rem',
         }}
@@ -41,7 +41,7 @@ export function UnauthorizedPage() {
         >
           Access denied
         </h1>
-        <p role="alert" style={{ marginTop: '0.75rem', color: '#203746', lineHeight: 1.6 }}>
+        <p role="alert" style={{ marginTop: '0.75rem', color: '#173344', lineHeight: 1.6 }}>
           Your current account does not have permission to view this page. Go back to your
           workspace, or sign out to use a different account.
         </p>
@@ -67,7 +67,7 @@ export function UnauthorizedPage() {
             style={{
               background: '#FFFFFF',
               color: '#142E40',
-              border: '1px solid #203746',
+              border: '1px solid #173344',
               borderRadius: '0.625rem',
               padding: '0.65rem 1rem',
               fontWeight: 700,

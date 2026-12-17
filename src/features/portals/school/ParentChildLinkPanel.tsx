@@ -9,11 +9,11 @@ import {
 const COLORS = {
   navy: '#142E40',
   teal: '#0D8278',
-  bg: '#F3F7F7',
+  bg: '#E8F0F2',
   white: '#FFFFFF',
-  ink: '#203746',
-  muted: '#536773',
-  border: '#D9E3E6',
+  ink: '#173344',
+  muted: '#425B69',
+  border: '#C8D8DA',
 };
 
 interface ParentChildLinkPanelProps {

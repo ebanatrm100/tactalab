@@ -34,7 +34,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="home-portal min-h-screen bg-bg-soft text-text-main">
+    <div className="home-portal flex min-h-screen flex-col bg-app-bg text-text-main">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-3 focus:font-bold focus:text-navy"
@@ -49,10 +49,10 @@ export function HomePage() {
         t={t}
       />
 
-      <main id="main-content" tabIndex={-1}>
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <HeroSection t={t} />
 
-        <section id="portals" className="tactalab-canvas bg-bg-soft px-4 py-12 sm:px-6">
+        <section id="portals" className="tactalab-canvas bg-app-bg-secondary px-4 py-12 sm:px-6">
           <div className="mx-auto w-full max-w-6xl">
             <div className="max-w-2xl">
               <p className="text-sm font-black uppercase tracking-[0.18em] text-teal">

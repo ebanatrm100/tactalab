@@ -195,7 +195,7 @@ export function Shell() {
     sync.status === 'synced' ? '✓' : sync.status === 'syncing' ? '↻' : sync.status === 'offline' ? '⇄' : '⏳';
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-app-bg">
             <a className="skip-link" href="#main-content">{t('skipToContent')}</a>
       {isOfflineSession ? (
         <div role="status" className="border-b px-3 py-2 text-sm font-semibold" style={{ background: 'var(--accent-soft)', borderColor: 'var(--border)' }}>
@@ -211,7 +211,7 @@ export function Shell() {
           Offline Mode — All cached lessons, Braille, Easy-Read, and workspace tools remain available. Changes will sync automatically when reconnected.
         </div>
       ) : null}
-      <header role="banner" className="sticky top-0 z-50 border-b" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+      <header role="banner" className="sticky top-0 z-50 border-b" style={{ background: '#FFFFFF', borderColor: '#C8D8DA' }}>
         <div className="mx-auto w-full max-w-7xl px-3 sm:px-5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
             <Link to="/" className="flex items-center gap-2.5 text-[color:var(--fg)] no-underline">
@@ -296,7 +296,7 @@ export function Shell() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pb-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-app-bg-secondary px-2 py-2">
             <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1">
               {nav.map((item) => (
                 <NavLink
@@ -383,12 +383,12 @@ export function Shell() {
         id="main-content"
         ref={mainRef}
         tabIndex={-1}
-        className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-5"
+        className="mx-auto w-full max-w-7xl flex-1 bg-app-bg px-3 py-6 sm:px-5"
       >
         <Outlet />
       </main>
 
-      <footer className="border-t px-4 py-5 text-center text-sm" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
+      <footer className="border-t px-4 py-5 text-center text-sm" style={{ borderColor: '#C8D8DA', color: '#425B69' }}>
         <p>
           TACTALAB · {t('diversity')} · {t('savedOffline')}
         </p>

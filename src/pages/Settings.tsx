@@ -193,7 +193,7 @@ function ChangePasswordSection() {
     }
   };
 
-  const inputStyle = { borderColor: '#D9E3E6', background: '#FFFFFF', color: '#203746' };
+  const inputStyle = { borderColor: '#C8D8DA', background: '#FFFFFF', color: '#173344' };
   const inputClass =
     'w-full min-h-11 rounded-xl border px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]';
 
@@ -207,7 +207,7 @@ function ChangePasswordSection() {
         <p
           role="alert"
           className="rounded-xl border px-3 py-2 text-sm font-semibold"
-          style={{ borderColor: '#D9E3E6', background: '#F3F7F7', color: '#142E40' }}
+          style={{ borderColor: '#C8D8DA', background: '#E8F0F2', color: '#142E40' }}
         >
           {error}
         </p>
@@ -216,7 +216,7 @@ function ChangePasswordSection() {
         <p
           role="alert"
           className="rounded-xl border px-3 py-2 text-sm font-semibold"
-          style={{ borderColor: '#0D8278', background: '#F3F7F7', color: '#142E40' }}
+          style={{ borderColor: '#0D8278', background: '#E8F0F2', color: '#142E40' }}
         >
           {message}
         </p>
