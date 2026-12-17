@@ -1396,7 +1396,7 @@ async function handleTactaRoute(req, res, url, clientIp) {
       return true;
     }
     appendAuditEntry(db, {
-      action: 'TACTA_DEVELOPER_PASSWORD_SET',
+      action: 'TACTA_DEVELOPER_ACTIVATED',
       actorId: result.developer.id,
       actorName: result.developer.name,
       role: 'developer',
@@ -1526,7 +1526,7 @@ async function handleTactaRoute(req, res, url, clientIp) {
         return true;
       }
       appendAuditEntry(db, {
-        action: 'TACTA_DEVELOPER_PASSWORD_SET',
+        action: 'TACTA_DEVELOPER_ACTIVATED',
         actorId: result.developer.id,
         actorName: result.developer.name,
         role: 'developer',

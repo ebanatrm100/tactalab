@@ -380,7 +380,7 @@
     color: var(--fg);
     font-weight: 600;
     cursor: pointer;
-    min-height: 2.6rem;
+    min-height: 2.75rem;
   }
 
   .chip[aria-pressed='true'] {

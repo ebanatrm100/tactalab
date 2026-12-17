@@ -426,10 +426,10 @@ export function setupDeveloperPassword(db, input = {}, options = {}) {
     user = findUserByIdentifier(db, identifier);
   }
   if (!user || user.role !== 'developer') {
-    return { ok: false, status: 404, error: 'developer-not-found', message: 'Developer account not found.' };
+    return { ok: false, status: 400, error: 'invalid-activation-request', message: 'Invalid or expired activation request.' };
   }
   if (user.status !== 'pending_individual_setup') {
-    return { ok: false, status: 409, error: 'password-already-set', message: 'This developer has already set a password.' };
+    return { ok: false, status: 409, error: 'already-activated', message: 'This account has already been activated.' };
   }
   const password = input.password ?? input.newPassword ?? input.new_password;
   const priorEmail = user.email;
@@ -477,7 +477,7 @@ export function setupDeveloperPassword(db, input = {}, options = {}) {
   if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
   db.auditLogs.push({
     id: randomId('audit'),
-    action: 'TACTA_DEVELOPER_PASSWORD_SET',
+    action: 'TACTA_DEVELOPER_ACTIVATED',
     actorId: user.id,
     actorName: user.name ?? null,
     role: user.role ?? null,

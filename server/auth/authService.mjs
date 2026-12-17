@@ -592,6 +592,14 @@ export function activateAccount(db, token, newPassword, options = {}) {
       message: 'Activation link is invalid or expired.',
     };
   }
+  if ((user.status ?? 'active') === 'active' && user.passwordHash) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'already-active',
+      message: 'This account has already been activated.',
+    };
+  }
   user.passwordHash = hashed.hash;
   user.passwordSalt = hashed.salt;
   user.passwordAlgorithm = hashed.algorithm;

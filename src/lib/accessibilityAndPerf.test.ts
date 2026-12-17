@@ -83,3 +83,49 @@ describe('Phase 12 skip-to-main targets', () => {
     });
   }
 });
+
+describe('Phase 5 TACTA auth accessibility', () => {
+  it('PortalAuthLayout keeps a skip link and main landmark', async () => {
+    const source = await fs.readFile(
+      path.resolve(projectRoot, 'src/features/auth/PortalAuthLayout.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('Skip to main content');
+    expect(source).toContain('id="main-content"');
+    expect(source).toContain('tabIndex={-1}');
+  });
+
+  it('PortalCredentialForm password toggle is accessible', async () => {
+    const source = await fs.readFile(
+      path.resolve(projectRoot, 'src/features/auth/PortalCredentialForm.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('type="button"');
+    expect(source).toContain('aria-pressed={showPassword}');
+    expect(source).toContain('aria-label={showPassword ? \'Hide password\' : \'Show password\'}');
+    expect(source).toContain('min-w-11');
+  });
+
+  it('TactaPortalEntry uses the split layout', async () => {
+    const source = await fs.readFile(
+      path.resolve(projectRoot, 'src/features/auth/TactaPortalEntry.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('layout="split"');
+    expect(source).toContain('First-time developer activation');
+  });
+
+  it('TactaActivationPage uses the split layout and a back link', async () => {
+    const source = await fs.readFile(
+      path.resolve(projectRoot, 'src/pages/TactaActivationPage.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('layout="split"');
+    expect(source).toContain('Back to TACTA Sign In');
+    expect(source).toContain('role="status"');
+  });
+
+  it('keeps navy-on-mint brand contrast above AA', () => {
+    expect(contrastRatio('#142E40', '#62D5BC')).toBeGreaterThanOrEqual(4.5);
+  });
+});

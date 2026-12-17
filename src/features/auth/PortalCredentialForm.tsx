@@ -22,10 +22,14 @@ interface PortalCredentialFormProps {
   afterFields?: ReactNode;
   notice?: ReactNode;
   submitLabel?: string;
+  /** Optional layout variant forwarded to PortalAuthLayout. Defaults to 'centered'. */
+  layout?: 'centered' | 'split';
+  /** Optional brand/context panel content forwarded to PortalAuthLayout for split layouts. */
+  asideContent?: ReactNode;
 }
 
 const inputClass =
-  'w-full min-h-11 rounded-xl border px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]';
+  'w-full min-h-11 rounded-xl border px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0D8278]';
 
 export function PortalCredentialForm({
   portalId,
@@ -43,6 +47,8 @@ export function PortalCredentialForm({
   afterFields,
   notice,
   submitLabel = 'Sign in',
+  layout = 'centered',
+  asideContent,
 }: PortalCredentialFormProps) {
   const { login, logout } = useApp();
   const t = useT();
@@ -91,7 +97,7 @@ export function PortalCredentialForm({
   };
 
   return (
-    <PortalAuthLayout portalId={portalId} error={error}>
+    <PortalAuthLayout portalId={portalId} error={error} layout={layout} asideContent={asideContent}>
       {beforeFields}
 
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
@@ -114,6 +120,7 @@ export function PortalCredentialForm({
               onChange={(event) => setCode(event.target.value)}
               placeholder={codePlaceholder}
               required={requireCode}
+              aria-invalid={error ? true : undefined}
               aria-describedby={error ? 'portal-auth-error' : undefined}
             />
           </div>
@@ -137,6 +144,7 @@ export function PortalCredentialForm({
             onChange={(event) => setIdentifier(event.target.value)}
             placeholder={identifierPlaceholder}
             required
+            aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'portal-auth-error' : undefined}
           />
         </div>
@@ -160,11 +168,12 @@ export function PortalCredentialForm({
               onChange={(event) => setPassword(event.target.value)}
               placeholder={passwordPlaceholder}
               required
+              aria-invalid={error ? true : undefined}
               aria-describedby={error ? 'portal-auth-error' : undefined}
             />
             <button
               type="button"
-              className="btn btn-secondary shrink-0 !min-h-11 !px-3"
+              className="btn btn-secondary shrink-0 !min-h-11 !min-w-11 !px-3"
               onClick={() => setShowPassword((value) => !value)}
               aria-pressed={showPassword}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
@@ -178,7 +187,7 @@ export function PortalCredentialForm({
 
         <button
           type="submit"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0D8278]"
           style={{ background: '#0D8278', color: '#FFFFFF' }}
           disabled={busy}
         >
@@ -191,14 +200,14 @@ export function PortalCredentialForm({
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
         <Link
           to="/activate"
-          className="font-bold underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+          className="font-bold underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0D8278]"
           style={{ color: '#0D8278' }}
         >
           Activate Account
         </Link>
         <Link
           to="/recovery"
-          className="font-bold underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
+          className="font-bold underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0D8278]"
           style={{ color: '#0D8278' }}
         >
           Recover Account

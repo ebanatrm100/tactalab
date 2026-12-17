@@ -12,6 +12,10 @@ interface PortalAuthLayoutProps {
   error?: string;
   status?: string;
   children: ReactNode;
+  /** Layout variant. 'centered' keeps the existing single-column shell for all portals. */
+  layout?: 'centered' | 'split';
+  /** Optional brand/context panel content rendered beside the card when layout='split'. */
+  asideContent?: ReactNode;
 }
 
 export function PortalAuthLayout({
@@ -22,6 +26,8 @@ export function PortalAuthLayout({
   error,
   status,
   children,
+  layout = 'centered',
+  asideContent,
 }: PortalAuthLayoutProps) {
   const meta = portalId ? PORTAL_META[portalId] : null;
   const accentSet = portalId ? PORTAL_ACCENTS[portalId] : null;
@@ -33,6 +39,7 @@ export function PortalAuthLayout({
   const displayBadge = badge ?? meta?.badge ?? 'TACTALAB';
   const displayTitle = title ?? meta?.title ?? 'TACTALAB';
   const displaySubtitle = subtitle ?? meta?.subtitle ?? '';
+  const isSplit = layout === 'split';
 
   return (
     <div className="tactalab-canvas min-h-screen" style={{ background: '#F3F7F7', color: '#203746' }}>
@@ -61,7 +68,7 @@ export function PortalAuthLayout({
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
         <Link
           to="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold no-underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
@@ -70,45 +77,86 @@ export function PortalAuthLayout({
           ← Back to Portal Selection
         </Link>
 
-        <section
-          className="mt-4 rounded-2xl border bg-white p-6 shadow-xl sm:p-8"
-          style={{ background: '#FFFFFF', borderColor: '#D9E3E6', borderTop: `6px solid ${accent}` }}
-        >
-          <h1 className="text-2xl font-black sm:text-3xl" style={{ color: '#142E40' }}>
-            {displayTitle}
-          </h1>
-          {displaySubtitle ? (
-            <p className="mt-2 text-sm sm:text-base" style={{ color: '#536773' }}>
-              {displaySubtitle}
-            </p>
-          ) : null}
+        {isSplit ? (
+          <div className="mt-4 grid gap-6 lg:grid-cols-2">
+            <aside
+              aria-label="TACTALAB brand and context"
+              className="rounded-2xl p-6 text-white shadow-xl"
+              style={{ background: '#142E40', border: '1px solid #D9E3E6' }}
+            >
+              <BrandLogo variant="dark-surface" className="h-10 w-10" textClassName="text-xl" showSubtitle={false} />
+              <p className="mt-4 text-xs font-black tracking-[0.14em]" style={{ color: '#62D5BC' }}>
+                {displayBadge}
+              </p>
+              <p className="mt-2 text-sm sm:text-base" style={{ color: '#E8F6FA' }}>
+                {displaySubtitle || 'Secure access to your TACTALAB workspace.'}
+              </p>
+              {asideContent ? <div className="mt-6">{asideContent}</div> : null}
+            </aside>
 
-          <div
-            id="portal-auth-error"
-            role="alert"
-            aria-live="assertive"
-            className={
-              error
-                ? 'mt-4 rounded-xl border px-4 py-3 text-sm font-semibold'
-                : 'sr-only'
-            }
-            style={error ? { borderColor: '#D9E3E6', background: '#F3F7F7', color: '#142E40' } : undefined}
-          >
-            {error}
+            <section
+              className="rounded-2xl border bg-white p-6 shadow-xl sm:p-8"
+              style={{ background: '#FFFFFF', borderColor: '#D9E3E6', borderTop: `4px solid ${accent}` }}
+            >
+              <h1 className="text-2xl font-black sm:text-3xl" style={{ color: '#142E40' }}>
+                {displayTitle}
+              </h1>
+              {displaySubtitle ? (
+                <p className="mt-2 text-sm sm:text-base" style={{ color: '#536773' }}>
+                  {displaySubtitle}
+                </p>
+              ) : null}
+              {renderAuthBody(error, status, children)}
+            </section>
           </div>
-
-          <div
-            role="status"
-            aria-live="polite"
-            className={status ? 'mt-4 rounded-xl border px-4 py-3 text-sm' : 'sr-only'}
-            style={status ? { borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' } : undefined}
+        ) : (
+          <section
+            className="mt-4 rounded-2xl border bg-white p-6 shadow-xl sm:p-8"
+            style={{ background: '#FFFFFF', borderColor: '#D9E3E6', borderTop: `4px solid ${accent}` }}
           >
-            {status}
-          </div>
-
-          <div className="mt-6">{children}</div>
-        </section>
+            <h1 className="text-2xl font-black sm:text-3xl" style={{ color: '#142E40' }}>
+              {displayTitle}
+            </h1>
+            {displaySubtitle ? (
+              <p className="mt-2 text-sm sm:text-base" style={{ color: '#536773' }}>
+                {displaySubtitle}
+              </p>
+            ) : null}
+            {renderAuthBody(error, status, children)}
+          </section>
+        )}
       </main>
     </div>
+  );
+}
+
+function renderAuthBody(error: string | undefined, status: string | undefined, children: ReactNode) {
+  return (
+    <>
+      <div
+        id="portal-auth-error"
+        role="alert"
+        aria-live="assertive"
+        className={
+          error
+            ? 'mt-4 rounded-xl border px-4 py-3 text-sm font-semibold'
+            : 'sr-only'
+        }
+        style={error ? { borderColor: '#D9E3E6', background: '#F3F7F7', color: '#142E40' } : undefined}
+      >
+        {error}
+      </div>
+
+      <div
+        role="status"
+        aria-live="polite"
+        className={status ? 'mt-4 rounded-xl border px-4 py-3 text-sm' : 'sr-only'}
+        style={status ? { borderColor: '#D9E3E6', background: '#F3F7F7', color: '#203746' } : undefined}
+      >
+        {status}
+      </div>
+
+      <div className="mt-6">{children}</div>
+    </>
   );
 }

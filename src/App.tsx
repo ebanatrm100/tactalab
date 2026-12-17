@@ -5,6 +5,7 @@ import { Shell } from './components/Shell';
 import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
 import { AccountActivationPage } from './pages/AccountActivationPage';
+import { TactaActivationPage } from './pages/TactaActivationPage';
 import { AccountRecoveryPage } from './pages/AccountRecoveryPage';
 import { ProgressPage } from './pages/Progress';
 import { Settings } from './pages/Settings';
@@ -115,6 +116,7 @@ export default function App() {
       <Route path="/portal/student" element={<PublicRoute><StudentPortalEntry /></PublicRoute>} />
       <Route path="/portal/organization" element={<PublicRoute><OrganizationPortalEntry /></PublicRoute>} />
       <Route path="/portal/tacta" element={<PublicRoute><TactaPortalEntry /></PublicRoute>} />
+      <Route path="/portal/tacta/activate" element={<PublicRoute><TactaActivationPage /></PublicRoute>} />
       <Route path="/portal/parent" element={<PublicRoute><ParentPortalEntry /></PublicRoute>} />
       <Route path="/portal/:portalId" element={<PublicRoute><Login /></PublicRoute>} />
       <Route

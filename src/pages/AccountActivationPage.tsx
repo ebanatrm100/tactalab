@@ -117,6 +117,7 @@ export function AccountActivationPage() {
             value={token}
             onChange={(event) => setToken(event.target.value)}
             required
+            aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'portal-auth-error' : undefined}
           />
         </div>
@@ -134,6 +135,7 @@ export function AccountActivationPage() {
             onChange={(event) => setPassword(event.target.value)}
             minLength={8}
             required
+            aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'portal-auth-error' : undefined}
           />
         </div>
@@ -155,6 +157,7 @@ export function AccountActivationPage() {
             onChange={(event) => setConfirmPassword(event.target.value)}
             minLength={8}
             required
+            aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'portal-auth-error' : undefined}
           />
         </div>
