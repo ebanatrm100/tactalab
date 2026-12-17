@@ -96,18 +96,28 @@ export async function fetchKinyarwandaVoice(
     });
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') throw error;
-    throw new NativeTtsUnavailableError('offline');
+    const online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
+    throw new NativeTtsUnavailableError(online ? 'network-error' : 'offline');
   }
 
   if (!response.ok) {
     let detail = '';
+    let status = response.status;
     try {
-      const payload = (await response.json()) as { detail?: string; error?: string };
+      const payload = (await response.json()) as { detail?: string; error?: string; status?: number };
       detail = String(payload?.detail || payload?.error || '');
+      if (Number.isFinite(payload?.status)) status = Number(payload.status);
     } catch {
       /* error body was not JSON */
     }
-    throw new NativeTtsUnavailableError(detail || `http-${response.status}`);
+    // Map server diagnostics to actionable, user-facing reasons.
+    let reason = detail || `http-${status}`;
+    if (detail === 'hf-503' || detail === 'hf-model-loading' || status === 503) {
+      reason = 'Model warming up (503) — try again in 20s';
+    } else if (detail === 'hf-unauthorized' || detail.toLowerCase().includes('hf_token')) {
+      reason = 'HF_TOKEN missing on server';
+    }
+    throw new NativeTtsUnavailableError(reason);
   }
 
   const blob = await response.blob();
@@ -183,6 +193,39 @@ function isNativeAudioClip(value: unknown): value is MediaClip {
  * (`server/data/tactalab-db.json`) so a clip recorded on the teacher's device
  * also plays in every classroom on the LAN. Returns [] when offline.
  */
+export async function saveNativeVoiceRecording(params: {
+  text: string;
+  lessonId?: string;
+  paragraphIndex?: number;
+  locale?: MediaClip['locale'];
+  dataUrl: string;
+  title?: string;
+}): Promise<{ ok: boolean; hash?: string | null; clip?: MediaClip }> {
+  const response = await fetch('/api/media/native-voice', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      text: params.text,
+      lessonId: params.lessonId ?? '',
+      paragraphIndex: params.paragraphIndex ?? 0,
+      locale: params.locale ?? 'rw',
+      dataUrl: params.dataUrl,
+      title: params.title,
+    }),
+  });
+  if (!response.ok) {
+    let detail = '';
+    try {
+      const payload = (await response.json()) as { detail?: string; error?: string };
+      detail = String(payload?.detail || payload?.error || '');
+    } catch {
+      /* not JSON */
+    }
+    throw new NativeTtsUnavailableError(detail || `http-${response.status}`);
+  }
+  return (await response.json()) as { ok: boolean; hash?: string | null; clip?: MediaClip };
+}
+
 export async function loadServerNativeClips(locale: MediaClip['locale'] = 'rw'): Promise<MediaClip[]> {
   if (typeof fetch !== 'function') return [];
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -213,6 +256,7 @@ export interface KinyarwandaPrecacheProgress {
   downloaded: number;
   failed: number;
   lessonTitle: string;
+  error?: string;
 }
 
 export interface KinyarwandaPrecacheReport {
@@ -221,6 +265,7 @@ export interface KinyarwandaPrecacheReport {
   downloaded: number;
   failed: number;
   aborted: boolean;
+  error?: string;
 }
 
 interface PrecacheJob {
@@ -269,7 +314,21 @@ export async function precacheKinyarwandaVoices(
         }),
         signal: options.signal,
       });
-      if (!response.ok) throw new Error(`tts-${response.status}`);
+      if (!response.ok) {
+        let reason = `tts-${response.status}`;
+        try {
+          const payload = (await response.json()) as { detail?: string; error?: string; status?: number };
+          reason = String(payload?.detail || payload?.error || reason);
+          if (reason === 'hf-503' || reason === 'hf-model-loading' || response.status === 503) {
+            reason = 'Model warming up (503) — try again in 20s';
+          } else if (reason === 'hf-unauthorized' || reason.toLowerCase().includes('hf_token')) {
+            reason = 'HF_TOKEN missing on server';
+          }
+        } catch {
+          /* body was not JSON */
+        }
+        throw new Error(reason);
+      }
       const payload = (await response.json()) as { ok?: boolean; cached?: boolean } | null;
       if (!payload?.ok) throw new Error('tts-failed');
       if (payload.cached === true) report.cached += 1;
@@ -280,6 +339,8 @@ export async function precacheKinyarwandaVoices(
         return;
       }
       report.failed += 1;
+      const reason = error instanceof Error ? error.message : 'unknown';
+      if (!report.error) report.error = reason;
     } finally {
       completed += 1;
       options.onProgress?.({
@@ -289,6 +350,7 @@ export async function precacheKinyarwandaVoices(
         downloaded: report.downloaded,
         failed: report.failed,
         lessonTitle: job.lesson.title,
+        error: report.error,
       });
     }
   };

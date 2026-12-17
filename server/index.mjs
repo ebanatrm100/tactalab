@@ -212,56 +212,76 @@ function requestSignal(ms) {
 async function synthesizeKinyarwanda(text) {
   if (process.env.TACTALAB_FORCE_OFFLINE === '1') throw new Error('offline-mode');
   if (hfBlockedUntil > Date.now()) throw new Error('hf-unauthorized');
-  const endpoints = [
-    `https://router.huggingface.co/hf-inference/models/${HF_TTS_MODEL}`,
-    `https://api-inference.huggingface.co/models/${HF_TTS_MODEL}`,
-  ];
+  if (!HF_TOKEN) throw new Error('HF_TOKEN missing on server');
+  const endpoints = process.env.HF_TTS_URL
+    ? [process.env.HF_TTS_URL]
+    : [`https://huggingface.co${encodeURIComponent(HF_TTS_MODEL).replace('%2F', '/')}`];
   const headers = {
     'Content-Type': 'application/json',
     Accept: 'audio/flac, audio/mpeg, audio/wav, audio/ogg, */*',
   };
   if (HF_TOKEN) headers.Authorization = `Bearer ${HF_TOKEN}`;
   let lastError = 'tts-unavailable';
+  let lastStatus = 503;
   for (const endpoint of endpoints) {
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ inputs: text, options: { wait_for_model: true } }),
-        signal: requestSignal(45_000),
-      });
-      if (!response.ok) {
-        const detail = await response.text().catch(() => '');
-        // Missing/invalid token: stop retrying so offline fallback is instant.
-        if (response.status === 401 || response.status === 403) {
-          hfBlockedUntil = Date.now() + 5 * 60_000;
-          throw new Error('hf-unauthorized');
+    // Retry once after a short delay when the model is warming up (503).
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ inputs: text, options: { wait_for_model: true } }),
+          signal: requestSignal(45_000),
+        });
+        if (!response.ok) {
+          const detail = await response.text().catch(() => '');
+          // Missing/invalid token: stop retrying so offline fallback is instant.
+          if (response.status === 401 || response.status === 403) {
+            hfBlockedUntil = Date.now() + 5 * 60_000;
+            throw new Error('hf-unauthorized');
+          }
+          lastStatus = response.status;
+          lastError = `hf-${response.status}`;
+          console.warn(`[tts] ${HF_TTS_MODEL} HTTP ${response.status}: ${detail.slice(0, 240)}`);
+          if (response.status === 503 && attempt === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+            continue;
+          }
+          break;
         }
-        lastError = `hf-${response.status}`;
-        console.warn(`[tts] ${HF_TTS_MODEL} HTTP ${response.status}: ${detail.slice(0, 240)}`);
-        continue;
+        const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+        if (contentType.includes('application/json')) {
+          lastError = 'hf-model-loading';
+          lastStatus = 503;
+          const detail = await response.text().catch(() => '');
+          console.warn(`[tts] ${HF_TTS_MODEL} returned JSON: ${detail.slice(0, 240)}`);
+          if (attempt === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+            continue;
+          }
+          break;
+        }
+        const buffer = Buffer.from(await response.arrayBuffer());
+        if (!buffer.length) {
+          lastError = 'hf-empty-audio';
+          lastStatus = 503;
+          continue;
+        }
+        hfBlockedUntil = 0;
+        return buffer;
+      } catch (error) {
+        if (error instanceof Error && error.message === 'hf-unauthorized') throw error;
+        if (error instanceof Error && error.message === 'HF_TOKEN missing on server') throw error;
+        lastError = error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'hf-timeout' : 'hf-unreachable';
+        lastStatus = 503;
+        console.warn(`[tts] ${endpoint} failed:`, error instanceof Error ? error.message : error);
+        break;
       }
-      const contentType = String(response.headers.get('content-type') || '').toLowerCase();
-      if (contentType.includes('application/json')) {
-        lastError = 'hf-model-loading';
-        const detail = await response.text().catch(() => '');
-        console.warn(`[tts] ${HF_TTS_MODEL} returned JSON: ${detail.slice(0, 240)}`);
-        continue;
-      }
-      const buffer = Buffer.from(await response.arrayBuffer());
-      if (!buffer.length) {
-        lastError = 'hf-empty-audio';
-        continue;
-      }
-      hfBlockedUntil = 0;
-      return buffer;
-    } catch (error) {
-      if (error instanceof Error && error.message === 'hf-unauthorized') throw error;
-      lastError = error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'hf-timeout' : 'hf-unreachable';
-      console.warn(`[tts] ${endpoint} failed:`, error instanceof Error ? error.message : error);
     }
   }
-  throw new Error(lastError);
+  const err = new Error(lastError);
+  err.status = lastStatus;
+  throw err;
 }
 
 let writeDbQueue = Promise.resolve();
@@ -2035,6 +2055,97 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === '/api/media/native-voice' && req.method === 'POST') {
+    const csrf = checkAuthCsrf(req);
+    if (csrf) {
+      sendJson(res, csrf.status, { ok: false, error: csrf.error });
+      return;
+    }
+    const db = await readDb();
+    const auth = authenticateRequest(db, req);
+    if (!auth) {
+      sendJson(res, 401, { ok: false, error: 'unauthenticated' });
+      return;
+    }
+    const actor = auth.user;
+    if (actor.role !== 'teacher' && actor.role !== 'director' && actor.role !== 'sneco') {
+      sendJson(res, 403, { ok: false, error: 'forbidden' });
+      return;
+    }
+    let body = {};
+    try {
+      body = await parseBody(req);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'invalid-json') {
+        sendJson(res, 400, { ok: false, error: 'invalid-json' });
+        return;
+      }
+      if (error instanceof Error && error.message === 'payload-too-large') {
+        sendJson(res, 413, { ok: false, error: 'payload-too-large' });
+        return;
+      }
+      sendJson(res, 400, { ok: false, error: 'bad-request' });
+      return;
+    }
+
+    const locale = String(body.locale ?? 'rw').toLowerCase();
+    const text = String(body.text ?? '').replace(/\s+/g, ' ').trim().slice(0, TTS_MAX_CHARS);
+    const lessonId = String(body.lessonId ?? '').slice(0, 160);
+    const rawParagraph = Number(body.paragraphIndex ?? 0);
+    const paragraphIndex = Number.isFinite(rawParagraph) ? Math.trunc(rawParagraph) : 0;
+
+    let dataUrl = String(body.dataUrl ?? body.audioDataUrl ?? body.audioUrl ?? '').trim();
+    if (!dataUrl && body.audio) {
+      dataUrl = `data:audio/webm;base64,${String(body.audio)}`;
+    }
+    if (!dataUrl.startsWith('data:')) {
+      sendJson(res, 400, { ok: false, error: 'missing-audio' });
+      return;
+    }
+    const match = /^data:([^;]+);base64,(.+)$/s.exec(dataUrl);
+    if (!match) {
+      sendJson(res, 400, { ok: false, error: 'invalid-data-url' });
+      return;
+    }
+    const mime = match[1] || 'audio/webm';
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length) {
+      sendJson(res, 400, { ok: false, error: 'empty-audio' });
+      return;
+    }
+
+    let hash = null;
+    if (text) {
+      hash = kinyarwandaTtsHash(lessonId, paragraphIndex, text);
+      try {
+        await ensureTtsCacheDir();
+        await fs.writeFile(path.join(TTS_CACHE_DIR, `${hash}.audio`), buffer);
+      } catch (error) {
+        console.error('[media] could not persist tts cache file:', error instanceof Error ? error.message : error);
+      }
+    }
+
+    if (!db.media || typeof db.media !== 'object' || Array.isArray(db.media)) db.media = {};
+    const clip = {
+      id: randomId('media'),
+      kind: 'audio',
+      lessonId: lessonId || undefined,
+      paragraphIndex,
+      locale,
+      title: String(body.title ?? 'Native Kinyarwanda recording').slice(0, 160),
+      mimeType: mime,
+      dataUrl,
+      createdBy: actor.id,
+      createdAt: Date.now(),
+      text: text || undefined,
+    };
+    db.media[clip.id] = clip;
+    await writeDb(db);
+
+    sendJson(res, 201, { ok: true, clip, hash });
+    return;
+  }
+
   if (url.pathname === '/api/media/native-voice' && req.method === 'GET') {
     try {
       const db = await readDb();
@@ -2130,11 +2241,13 @@ const server = http.createServer(async (req, res) => {
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : 'unknown';
+      const status = error instanceof Error && Number.isFinite(error.status) ? error.status : 503;
       console.warn(`[tts] native Kinyarwanda voice unavailable: ${detail}`);
-      sendJson(res, 503, {
+      sendJson(res, status >= 400 ? status : 503, {
         ok: false,
         lang: 'rw',
-        error: 'native-tts-unavailable',
+        error: 'hf-tts-failed',
+        status,
         detail,
         cached: false,
         model: HF_TTS_MODEL,
