@@ -1,23 +1,17 @@
 /*
- * TACTALAB service worker — offline-first runtime cache.
+ * TACTALAB service worker source template.
  *
- * Strategy:
- *  - Navigations: network-first with cache fallback to the cached app shell so
- *    the PWA boots with no connectivity at all.
- *  - Same-origin build assets / fonts / icons: cache-first, refreshed in the
- *    background (stale-while-revalidate).
- *  - /api requests are never cached: the sync client keeps an outbox instead.
+ * The production build replaces this file's contents with a generated manifest
+ * via scripts/generate-sw-manifest.mjs. This template keeps development and
+ * fallback behavior safe: API responses are never cached.
  */
-const VERSION = 'tactalab-v1';
-const SHELL = `${VERSION}-shell`;
-const ASSETS = `${VERSION}-assets`;
-const SHELL_FILES = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'tactalab-shell-dev';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
-      .open(SHELL)
-      .then((cache) => cache.addAll(SHELL_FILES))
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(['/index.html']))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting()),
   );
@@ -30,16 +24,12 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith('tactalab-') && !key.startsWith(VERSION))
+            .filter((key) => key.startsWith('tactalab-shell-') && key !== CACHE_NAME)
             .map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),
   );
-});
-
-self.addEventListener('message', (event) => {
-  if (event.data === 'TACTALAB_SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -52,31 +42,12 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(SHELL).then((cache) => cache.put('/index.html', copy)).catch(() => {});
-          return response;
-        })
+        .then((response) => response)
         .catch(async () => {
-          const cache = await caches.open(SHELL);
-          return (await cache.match('/index.html')) || (await cache.match('/')) || Response.error();
+          const cache = await caches.open(CACHE_NAME);
+          return (await cache.match('/index.html')) || Response.error();
         }),
     );
     return;
   }
-
-  event.respondWith(
-    caches.open(ASSETS).then(async (cache) => {
-      const cached = await cache.match(request);
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            cache.put(request, response.clone()).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => cached || Response.error());
-      return cached || network;
-    }),
-  );
 });

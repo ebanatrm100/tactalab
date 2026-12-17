@@ -11,6 +11,16 @@ export type StoreName = (typeof STORES)[number];
 
 const LS_PREFIX = 'tactalab.fallback.';
 
+function getLocalStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'> | null {
+  try {
+    const candidate = (globalThis as unknown as { localStorage?: Storage }).localStorage;
+    if (candidate && typeof candidate.getItem === 'function') return candidate;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 function supported(): boolean {
@@ -54,7 +64,9 @@ export async function idbGet<T>(store: StoreName, key: string): Promise<T | unde
       request.onerror = () => reject(request.error);
     });
   } catch {
-    const raw = localStorage.getItem(LS_PREFIX + store + ':' + key);
+    const storage = getLocalStorage();
+    if (!storage) return undefined;
+    const raw = storage.getItem(LS_PREFIX + store + ':' + key);
     return raw ? (JSON.parse(raw) as T) : undefined;
   }
 }
@@ -69,9 +81,11 @@ export async function idbGetAll<T>(store: StoreName): Promise<T[]> {
       request.onerror = () => reject(request.error);
     });
   } catch {
+    const storage = getLocalStorage();
+    if (!storage) return [];
     const out: T[] = [];
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
       if (key && key.startsWith(LS_PREFIX + store + ':')) {
         try {
           out.push(JSON.parse(localStorage.getItem(key) ?? 'null') as T);
@@ -98,8 +112,10 @@ export async function idbPut<T extends { id?: string; key?: string }>(
       tx.onerror = () => reject(tx.error);
     });
   } catch {
+    const storage = getLocalStorage();
+    if (!storage) return;
     if (!key) throw new Error('idb-put-requires-key');
-    localStorage.setItem(LS_PREFIX + store + ':' + key, JSON.stringify(value));
+    storage.setItem(LS_PREFIX + store + ':' + key, JSON.stringify(value));
   }
 }
 
@@ -113,7 +129,9 @@ export async function idbDelete(store: StoreName, key: string): Promise<void> {
       tx.onerror = () => reject(tx.error);
     });
   } catch {
-    localStorage.removeItem(LS_PREFIX + store + ':' + key);
+    const storage = getLocalStorage();
+    if (!storage) return;
+    storage.removeItem(LS_PREFIX + store + ':' + key);
   }
 }
 
@@ -127,12 +145,14 @@ export async function idbClear(store: StoreName): Promise<void> {
       tx.onerror = () => reject(tx.error);
     });
   } catch {
+    const storage = getLocalStorage();
+    if (!storage) return;
     const keys: string[] = [];
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
       if (key && key.startsWith(LS_PREFIX + store + ':')) keys.push(key);
     }
-    keys.forEach((key) => localStorage.removeItem(key));
+    keys.forEach((key) => storage.removeItem(key));
   }
 }
 

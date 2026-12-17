@@ -100,6 +100,13 @@ export class OrgApiError extends Error {
   }
 }
 
+import { loadValidOfflineSession } from '../../../lib/authClient';
+import { loadWorkspaceSnapshot, saveWorkspaceSnapshot } from '../../../lib/offlineWorkspaceCache';
+
+function currentUserId(): string | null {
+  return loadValidOfflineSession()?.user?.id ?? null;
+}
+
 async function requestJson<T>(
   path: string,
   options: { method?: 'GET' | 'POST'; body?: unknown } = {},
@@ -128,16 +135,55 @@ async function requestJson<T>(
   return data as T;
 }
 
-export function fetchOrganizationOverview(): Promise<OrganizationOverview> {
-  return requestJson('/api/organizations/overview');
+export async function fetchOrganizationOverview(): Promise<OrganizationOverview & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/organizations/overview';
+  try {
+    const result = await requestJson<OrganizationOverview>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<OrganizationOverview>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
 
-export function fetchOrganizationReport(): Promise<OrganizationReport> {
-  return requestJson('/api/organizations/reports');
+export async function fetchOrganizationReport(): Promise<OrganizationReport & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/organizations/reports';
+  try {
+    const result = await requestJson<OrganizationReport>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<OrganizationReport>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
 
-export function fetchOrganizationMembers(): Promise<OrganizationMembersResponse> {
-  return requestJson('/api/organizations/members');
+export async function fetchOrganizationMembers(): Promise<OrganizationMembersResponse & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/organizations/members';
+  try {
+    const result = await requestJson<OrganizationMembersResponse>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<OrganizationMembersResponse>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
 
 export function provisionOrganizationMember(

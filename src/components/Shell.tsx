@@ -46,7 +46,20 @@ export function Shell() {
   const [a11yOpen, setA11yOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [flash, setFlash] = useState(false);
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  );
   const lastToast = useRef<string | null>(null);
+
+  useEffect(() => {
+    const updateOnlineStatus = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    return () => {
+      window.removeEventListener('online', updateOnlineStatus);
+      window.removeEventListener('offline', updateOnlineStatus);
+    };
+  }, []);
 
   useEffect(() => {
     const off = onCommand((command) => {
@@ -187,6 +200,15 @@ export function Shell() {
       {isOfflineSession ? (
         <div role="status" className="border-b px-3 py-2 text-sm font-semibold" style={{ background: 'var(--accent-soft)', borderColor: 'var(--border)' }}>
           Offline Mode: You are viewing cached classroom materials. Reconnect to sync progress and refresh permissions.
+        </div>
+      ) : null}
+      {!isOnline ? (
+        <div
+          role="status"
+          className="border-b px-3 py-2 text-sm font-semibold"
+          style={{ background: 'var(--accent-soft)', borderColor: 'var(--border)' }}
+        >
+          Offline Mode — All cached lessons, Braille, Easy-Read, and workspace tools remain available. Changes will sync automatically when reconnected.
         </div>
       ) : null}
       <header role="banner" className="sticky top-0 z-50 border-b" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>

@@ -41,21 +41,42 @@ export interface StudentWorkspaceData {
   personalProgress: Array<Record<string, unknown>>;
 }
 
-export async function fetchStudentWorkspace(): Promise<StudentWorkspaceData> {
-  const response = await fetch('/api/student/me', {
-    method: 'GET',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-  });
-  let data: unknown = null;
+import { loadValidOfflineSession } from '../../../lib/authClient';
+import { loadWorkspaceSnapshot, saveWorkspaceSnapshot } from '../../../lib/offlineWorkspaceCache';
+
+const ENDPOINT_KEY = '/api/student/me';
+
+function currentUserId(): string | null {
+  return loadValidOfflineSession()?.user?.id ?? null;
+}
+
+export async function fetchStudentWorkspace(): Promise<StudentWorkspaceData & { fromOfflineCache?: boolean }> {
   try {
-    data = await response.json();
-  } catch {
-    data = null;
+    const response = await fetch('/api/student/me', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    let data: unknown = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+    if (!response.ok) {
+      const failure = (data ?? {}) as { error?: string; message?: string };
+      throw new Error(failure.message || failure.error || `Request failed (${response.status})`);
+    }
+    const result = data as StudentWorkspaceData;
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, ENDPOINT_KEY, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<StudentWorkspaceData>(userId, ENDPOINT_KEY);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
   }
-  if (!response.ok) {
-    const failure = (data ?? {}) as { error?: string; message?: string };
-    throw new Error(failure.message || failure.error || `Request failed (${response.status})`);
-  }
-  return data as StudentWorkspaceData;
 }

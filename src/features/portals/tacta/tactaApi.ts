@@ -114,6 +114,13 @@ export class TactaApiError extends Error {
   }
 }
 
+import { loadValidOfflineSession } from '../../../lib/authClient';
+import { loadWorkspaceSnapshot, saveWorkspaceSnapshot } from '../../../lib/offlineWorkspaceCache';
+
+function currentUserId(): string | null {
+  return loadValidOfflineSession()?.user?.id ?? null;
+}
+
 async function requestJson<T>(
   path: string,
   options: { method?: 'GET' | 'POST'; body?: unknown } = {},
@@ -142,12 +149,38 @@ async function requestJson<T>(
   return data as T;
 }
 
-export function fetchTactaOverview(): Promise<TactaOverview> {
-  return requestJson('/api/tacta/overview');
+export async function fetchTactaOverview(): Promise<TactaOverview & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/tacta/overview';
+  try {
+    const result = await requestJson<TactaOverview>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<TactaOverview>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
 
-export function fetchTactaTeam(): Promise<TactaTeam> {
-  return requestJson('/api/tacta/team');
+export async function fetchTactaTeam(): Promise<TactaTeam & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/tacta/team';
+  try {
+    const result = await requestJson<TactaTeam>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<TactaTeam>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
 
 export function provisionTactaDeveloper(
@@ -162,22 +195,64 @@ export function updateTactaDeveloper(
   return requestJson('/api/tacta/developers/update', { method: 'POST', body: input });
 }
 
-export function fetchTactaAuditLogs(): Promise<TactaAuditLogsResponse> {
-  return requestJson('/api/tacta/audit-logs');
+export async function fetchTactaAuditLogs(): Promise<TactaAuditLogsResponse & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/tacta/audit-logs';
+  try {
+    const result = await requestJson<TactaAuditLogsResponse>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<TactaAuditLogsResponse>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
 
 export interface SchoolRecord { id: string; name: string; province?: string; district?: string; sector?: string; schoolCode?: string; }
 export interface OrganizationRecord { id: string; name: string; category?: string; verificationStatus?: string; approvedProgrammes?: string[]; linkedSchoolIds?: string[]; }
 
-export function fetchTactaSchools(): Promise<{ ok: true; schools: SchoolRecord[] }> {
-  return requestJson('/api/tacta/schools');
+export async function fetchTactaSchools(): Promise<{ ok: true; schools: SchoolRecord[] } & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/tacta/schools';
+  try {
+    const result = await requestJson<{ ok: true; schools: SchoolRecord[] }>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<{ ok: true; schools: SchoolRecord[] }>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
+
 export function createTactaSchool(body: Record<string, unknown>): Promise<{ ok: true; school: SchoolRecord; activationToken?: string | null; expiresAt?: string | null }> {
   return requestJson('/api/tacta/schools', { method: 'POST', body });
 }
-export function fetchTactaOrganizations(): Promise<{ ok: true; organizations: OrganizationRecord[] }> {
-  return requestJson('/api/tacta/organizations');
+
+export async function fetchTactaOrganizations(): Promise<{ ok: true; organizations: OrganizationRecord[] } & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/tacta/organizations';
+  try {
+    const result = await requestJson<{ ok: true; organizations: OrganizationRecord[] }>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<{ ok: true; organizations: OrganizationRecord[] }>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
+
 export function createTactaOrganization(body: Record<string, unknown>): Promise<{ ok: true; organization: OrganizationRecord; activationToken?: string | null; expiresAt?: string | null }> {
   return requestJson('/api/tacta/organizations', { method: 'POST', body });
 }

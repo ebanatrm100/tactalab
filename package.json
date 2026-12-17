@@ -9,7 +9,7 @@
     "dev:api": "node server/index.mjs",
     "app": "node scripts/dev.mjs",
     "start": "node server/index.mjs",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/generate-sw-manifest.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

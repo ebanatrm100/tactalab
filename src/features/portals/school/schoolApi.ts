@@ -147,6 +147,13 @@ export class SchoolApiError extends Error {
   }
 }
 
+import { loadValidOfflineSession } from '../../../lib/authClient';
+import { loadWorkspaceSnapshot, saveWorkspaceSnapshot } from '../../../lib/offlineWorkspaceCache';
+
+function currentUserId(): string | null {
+  return loadValidOfflineSession()?.user?.id ?? null;
+}
+
 async function requestJson<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const response = await fetch(path, {
     method: options.method ?? 'GET',
@@ -171,12 +178,40 @@ async function requestJson<T>(path: string, options: { method?: string; body?: u
   return data as T;
 }
 
-export function fetchSchoolOverview(): Promise<SchoolOverview> {
-  return requestJson<SchoolOverview>('/api/school/overview');
+export async function fetchSchoolOverview(): Promise<SchoolOverview & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/school/overview';
+  try {
+    const result = await requestJson<SchoolOverview>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<SchoolOverview>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
 
-export function fetchSchoolClasses(): Promise<{ ok: true; schoolId: string; classes: SchoolClass[] }> {
-  return requestJson('/api/school/classes');
+export function fetchSchoolClasses(): Promise<{ ok: true; schoolId: string; classes: SchoolClass[] } & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/school/classes';
+  return (async () => {
+    try {
+      const result = await requestJson<{ ok: true; schoolId: string; classes: SchoolClass[] }>(endpointKey);
+      const userId = currentUserId();
+      if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+      return result;
+    } catch (error) {
+      const userId = currentUserId();
+      if (userId) {
+        const cached = await loadWorkspaceSnapshot<{ ok: true; schoolId: string; classes: SchoolClass[] }>(userId, endpointKey);
+        if (cached) return { ...cached, fromOfflineCache: true };
+      }
+      throw error;
+    }
+  })();
 }
 
 export function saveSchoolClass(input: ClassInput): Promise<{ ok: true; class: SchoolClass }> {
@@ -198,8 +233,21 @@ export function updateSchoolUserStatus(
   return requestJson('/api/school/user-status', { method: 'POST', body: { userId, status } });
 }
 
-export function fetchSchoolUsers(): Promise<{ ok: true; schoolId: string; users: SchoolUser[] }> {
-  return requestJson('/api/users/school');
+export async function fetchSchoolUsers(): Promise<{ ok: true; schoolId: string; users: SchoolUser[] } & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/users/school';
+  try {
+    const result = await requestJson<{ ok: true; schoolId: string; users: SchoolUser[] }>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<{ ok: true; schoolId: string; users: SchoolUser[] }>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
 
 export function provisionSchoolUser(input: ProvisionUserInput): Promise<ProvisionUserResult> {

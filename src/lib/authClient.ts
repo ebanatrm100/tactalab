@@ -1,4 +1,5 @@
 import type { Role } from '../types';
+import { clearUserWorkspaceCache } from './offlineWorkspaceCache';
 
 export interface ServerUser {
   id: string;
@@ -183,6 +184,16 @@ export function loadValidOfflineSession(now = Date.now()): OfflineSessionRecord 
 }
 
 export function clearOfflineSession(): void {
+  let cachedUserId: string | null = null;
+  try {
+    const raw = getStorage().getItem(OFFLINE_SESSION_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { user?: { id?: unknown } };
+      if (typeof parsed?.user?.id === 'string') cachedUserId = parsed.user.id;
+    }
+  } catch {
+    /* ignore malformed session data */
+  }
   try {
     const storage = getStorage();
     storage.removeItem(OFFLINE_SESSION_KEY);
@@ -208,6 +219,7 @@ export function clearOfflineSession(): void {
   } catch {
     /* ignore storage errors */
   }
+  if (cachedUserId) void clearUserWorkspaceCache(cachedUserId);
   memoryFallback.delete(OFFLINE_SESSION_KEY);
   for (const key of Array.from(memoryFallback.keys())) {
     if (key.startsWith('tactalab.') && /session|token|auth|offline/i.test(key)) {

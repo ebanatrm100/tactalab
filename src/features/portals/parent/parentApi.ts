@@ -66,6 +66,13 @@ export class ParentApiError extends Error {
   }
 }
 
+import { loadValidOfflineSession } from '../../../lib/authClient';
+import { loadWorkspaceSnapshot, saveWorkspaceSnapshot } from '../../../lib/offlineWorkspaceCache';
+
+function currentUserId(): string | null {
+  return loadValidOfflineSession()?.user?.id ?? null;
+}
+
 async function requestJson<T>(path: string): Promise<T> {
   const response = await fetch(path, {
     method: 'GET',
@@ -89,10 +96,36 @@ async function requestJson<T>(path: string): Promise<T> {
   return data as T;
 }
 
-export function fetchLinkedChildren(): Promise<{ ok: true; children: LinkedChildSummary[] }> {
-  return requestJson('/api/parent/children');
+export async function fetchLinkedChildren(): Promise<{ ok: true; children: LinkedChildSummary[] } & { fromOfflineCache?: boolean }> {
+  const endpointKey = '/api/parent/children';
+  try {
+    const result = await requestJson<{ ok: true; children: LinkedChildSummary[] }>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<{ ok: true; children: LinkedChildSummary[] }>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
 
-export function fetchLinkedChildDetail(studentId: string): Promise<LinkedChildDetail> {
-  return requestJson(`/api/parent/child/${encodeURIComponent(studentId)}`);
+export async function fetchLinkedChildDetail(studentId: string): Promise<LinkedChildDetail & { fromOfflineCache?: boolean }> {
+  const endpointKey = `/api/parent/child/${encodeURIComponent(studentId)}`;
+  try {
+    const result = await requestJson<LinkedChildDetail>(endpointKey);
+    const userId = currentUserId();
+    if (userId) void saveWorkspaceSnapshot(userId, endpointKey, result);
+    return result;
+  } catch (error) {
+    const userId = currentUserId();
+    if (userId) {
+      const cached = await loadWorkspaceSnapshot<LinkedChildDetail>(userId, endpointKey);
+      if (cached) return { ...cached, fromOfflineCache: true };
+    }
+    throw error;
+  }
 }
