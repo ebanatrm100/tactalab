@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -7,13 +7,9 @@ type BeforeInstallPromptEvent = Event & {
 
 interface InstallAppButtonProps {
   className?: string;
-  /** Optional extra text shown while the app is installed. */
-  readyLabel?: string;
-  /** Hide the button when the browser cannot install. */
-  unavailable?: boolean;
+  /** Optional accessible label when the button is shown. */
+  label?: string;
 }
-
-const PROMPT_STATE_STORAGE_KEY = 'tactalab.installPromptSeen';
 
 function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
@@ -22,34 +18,38 @@ function isStandalone(): boolean {
   return Boolean(displayMode || legacy === true);
 }
 
-export function InstallAppButton({
-  className = '',
-  readyLabel,
-  unavailable = false,
-}: InstallAppButtonProps) {
+/**
+ * One-click install button for the PWA.
+ *
+ * It shows the install button only while `beforeinstallprompt` has fired and
+ * the app is not already installed. Clicking it calls `deferredPrompt.prompt()`
+ * right away. If the browser has no deferred prompt (already installed, or the
+ * app cannot be installed from a browser), this component renders nothing.
+ */
+export function InstallAppButton({ className = '', label }: InstallAppButtonProps) {
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState<boolean>(() => isStandalone());
-  const [hint, setHint] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const promptRef = useRef<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
-    if (isStandalone() || unavailable) {
+    if (isStandalone()) {
       setInstalled(true);
-      setHint(false);
+      setDeferredPrompt(null);
+      promptRef.current = null;
       return undefined;
     }
 
     const onBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();
       const promptEvent = event as BeforeInstallPromptEvent;
-      // Keep the event so the click can call prompt() on the user gesture.
-      (globalThis as unknown as { __tactalabInstallPrompt?: BeforeInstallPromptEvent }).__tactalabInstallPrompt =
-        promptEvent;
-      setHint(false);
+      promptRef.current = promptEvent;
+      setDeferredPrompt(promptEvent);
     };
 
     const onInstalled = () => {
       setInstalled(true);
-      setHint(false);
+      setDeferredPrompt(null);
+      promptRef.current = null;
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
@@ -58,69 +58,39 @@ export function InstallAppButton({
       window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
       window.removeEventListener('appinstalled', onInstalled);
     };
-  }, [unavailable]);
-
-  useEffect(() => {
-    try {
-      setDismissed(localStorage.getItem(PROMPT_STATE_STORAGE_KEY) === 'true');
-    } catch {
-      /* storage can be blocked; showing the hint is still safe */
-    }
-  }, []);
-
-  const dismiss = useCallback(() => {
-    setDismissed(true);
-    try {
-      localStorage.setItem(PROMPT_STATE_STORAGE_KEY, 'true');
-    } catch {
-      /* ignore */
-    }
   }, []);
 
   const clickInstall = useCallback(async () => {
-    const promptEvent =
-      (globalThis as unknown as { __tactalabInstallPrompt?: BeforeInstallPromptEvent }).__tactalabInstallPrompt;
-    if (promptEvent) {
+    const promptEvent = promptRef.current ?? deferredPrompt;
+    if (!promptEvent) return;
+    setDeferredPrompt(null);
+    promptRef.current = null;
+    try {
       await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
-      if (choice?.outcome === 'accepted') {
-        setInstalled(true);
-        setHint(false);
-      }
-      return;
+      await promptEvent.userChoice?.catch(() => undefined);
+    } catch {
+      /* prompt can fail; the browser keeps showing its own install UI */
     }
-    // Some browsers only expose the install UI after a short delay or via the menu.
-    setHint(true);
-  }, []);
+  }, [deferredPrompt]);
 
-  const label = installed ? 'Installed & Ready Offline' : 'Install Offline App';
-  const title = installed
-    ? readyLabel ?? 'TACTALAB is installed and available offline.'
-    : 'Install TACTALAB once, then use every page and lesson offline.';
+  const showInstall = !installed && Boolean(deferredPrompt);
 
-  if (unavailable && !installed) return null;
+  if (!showInstall) return null;
+
+  const accessibleLabel = label ?? 'Install Offline App';
 
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
-      {!installed && dismissed ? null : (
-        <button
-          type="button"
-          className="btn btn-secondary !min-h-11 !px-4 text-sm"
-          onClick={installed ? dismiss : clickInstall}
-          aria-label={label}
-          title={title}
-          aria-pressed={installed}
-          aria-describedby="install-offline-app-help"
-        >
-          <span aria-hidden="true">{installed ? '✓' : '⤓'}</span>
-          <span>{installed ? 'Installed & Ready Offline' : 'Install Offline App'}</span>
-        </button>
-      )}
-      {!installed && hint ? (
-        <p id="install-offline-app-help" className="hint">
-          Use your browser menu (⋮ or ⤓) and choose “Install app” or “Add to Home screen”.
-        </p>
-      ) : null}
-    </div>
+    <button
+      type="button"
+      className="btn btn-secondary !min-h-11 !px-4 text-sm"
+      onClick={() => void clickInstall()}
+      aria-label={accessibleLabel}
+      title={accessibleLabel}
+    >
+      <span aria-hidden="true">⤓</span>
+      <span>Install Offline App</span>
+    </button>
   );
 }
+
+export default InstallAppButton;

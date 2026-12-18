@@ -93,6 +93,11 @@ const SYNC_TOKEN = process.env.TACTALAB_SYNC_TOKEN || '';
 const HF_TOKEN = process.env.HF_TOKEN || '';
 const HF_TTS_MODEL = process.env.HF_TTS_MODEL || 'facebook/mms-tts-kin';
 const TTS_MAX_CHARS = 1200;
+// Import the pure Node Kinyarwanda synthesizer used as the offline fallback.
+import {
+  synthesizeKinyarwandaWav,
+  isSynthWav,
+} from './tts/kinyarwandaSynth.mjs';
 
 const DEFAULT_DB = {
   lessons: {},
@@ -209,7 +214,25 @@ function requestSignal(ms) {
 }
 
 /** Calls Hugging Face inference for Meta's native Kinyarwanda voice model. */
+// Guaranteed local fallback: a pure Node Kinyarwanda formant synthesizer.
+// Used whenever Hugging Face is unavailable, HF_TOKEN is unset, or HF fails.
+// Set TACTALAB_SYNTH_STRICT=1 to disable the fallback and surface the HF error.
+const SYNTH_STRICT = process.env.TACTALAB_SYNTH_STRICT === '1';
+
 async function synthesizeKinyarwanda(text) {
+  if (SYNTH_STRICT) return synthesizeKinyarwandaRemote(text);
+  try {
+    return await synthesizeKinyarwandaRemote(text);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'unknown';
+    console.warn(`[tts] remote Kinyarwanda voice unavailable (${detail}); using local synthesizer`);
+    const synthesized = synthesizeKinyarwandaWav(text);
+    if (!synthesized || !isSynthWav(synthesized)) throw error;
+    return synthesized;
+  }
+}
+
+async function synthesizeKinyarwandaRemote(text) {
   if (process.env.TACTALAB_FORCE_OFFLINE === '1') throw new Error('offline-mode');
   if (hfBlockedUntil > Date.now()) throw new Error('hf-unauthorized');
   if (!HF_TOKEN) throw new Error('HF_TOKEN missing on server');
@@ -2305,4 +2328,4 @@ server.listen(PORT, '0.0.0.0', '0.0.0.0', () => {
   console.log(`Kinyarwanda voice cache: ${TTS_CACHE_DIR}`);
   console.log(`Native voice model: ${HF_TTS_MODEL}${HF_TOKEN ? ' (authenticated)' : ' (public inference)'}`);
   console.log(`Serving static files from: ${DIST_DIR}`);
-});
+});
