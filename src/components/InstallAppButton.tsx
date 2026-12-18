@@ -21,9 +21,9 @@ function isStandalone(): boolean {
 /**
  * One-click install button for the PWA.
  *
- * It shows the install button only while `beforeinstallprompt` has fired and
- * the app is not already installed. Clicking it calls `deferredPrompt.prompt()`
- * right away. If the browser has no deferred prompt (already installed, or the
+ * It appears only while `beforeinstallprompt` has fired and the app is not
+ * already installed. Clicking it calls `deferredPrompt.prompt()` on the user
+ * gesture. If the browser has no deferred prompt (already installed, or the
  * app cannot be installed from a browser), this component renders nothing.
  */
 export function InstallAppButton({ className = '', label }: InstallAppButtonProps) {
@@ -69,20 +69,18 @@ export function InstallAppButton({ className = '', label }: InstallAppButtonProp
       await promptEvent.prompt();
       await promptEvent.userChoice?.catch(() => undefined);
     } catch {
-      /* prompt can fail; the browser keeps showing its own install UI */
+      /* the prompt can fail; the browser keeps showing its own install UI */
     }
   }, [deferredPrompt]);
 
-  const showInstall = !installed && Boolean(deferredPrompt);
-
-  if (!showInstall) return null;
+  if (installed || deferredPrompt === null) return null;
 
   const accessibleLabel = label ?? 'Install Offline App';
 
   return (
     <button
       type="button"
-      className="btn btn-secondary !min-h-11 !px-4 text-sm"
+      className="btn btn-secondary !min-h-11 !px-4 text-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E9B85B]"
       onClick={() => void clickInstall()}
       aria-label={accessibleLabel}
       title={accessibleLabel}
